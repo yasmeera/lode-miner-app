@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Lode Miner — OFFICIAL</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://unpkg.com/@tonconnect/ui@2/dist/tonconnect-ui.min.js"></script>
+<style>
+  /* Lode Miner Mini App — meniru tampilan LOOT/LootVault (riset §3):
+     tema gelap, angka hijau yang terus naik, aksen berlian, saldo 4 desimal,
+     bottom nav 5 tab. Satu file statis, tanpa backend, tanpa rahasia. */
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { background: #0b0e11; color: #f2f2f2; font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  body { padding: 12px 12px 76px; max-width: 480px; margin: 0 auto; }
+  .demo { display: none; background: #0a2e42; border: 1px solid #7dd3fc; color: #e0f2fe; border-radius: 10px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 4px 2px 12px; }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 17px; }
+  .brand .logo { font-size: 22px; }
+  .badge { background: #7dd3fc; color: #111; font-size: 10px; font-weight: 800; border-radius: 4px; padding: 2px 5px; letter-spacing: .5px; }
+  .lvl { font-size: 13px; color: #e0f2fe; font-weight: 700; }
+  .card { background: #151a1f; border: 1px solid #232a31; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  .card h2 { font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: #9aa5b1; margin-bottom: 6px; }
+  .big { font-size: 32px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .big .unit { font-size: 15px; color: #9aa5b1; font-weight: 700; }
+  .note { font-size: 12px; color: #9aa5b1; margin-top: 4px; }
+  .mining-num { color: #22c55e; font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; text-shadow: 0 0 14px rgba(34,197,94,.45); animation: miningPulse 2s ease-in-out infinite; }
+  @keyframes miningPulse { 0%,100% { text-shadow: 0 0 10px rgba(34,197,94,.30); } 50% { text-shadow: 0 0 20px rgba(34,197,94,.65); } }
+  .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #22c55e; margin-right: 6px; animation: blinkDot 1.2s ease-in-out infinite; }
+  @keyframes blinkDot { 0%,100% { opacity: 1; box-shadow: 0 0 6px #22c55e; } 50% { opacity: .35; box-shadow: none; } }
+  .status { color: #22c55e; font-weight: 700; font-size: 13px; }
+  .bar { height: 14px; background: #232a31; border: 1px solid #2e3841; border-radius: 99px; overflow: hidden; margin: 10px 0 6px; }
+  .bar > div { height: 100%; background: linear-gradient(90deg, #7dd3fc, #e0f2fe); border-radius: 99px; transition: width .5s; box-shadow: 0 0 10px rgba(125,211,252,.55); }
+  .bar.thin { height: 10px; }
+  .balance-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .coin-img { width: 56px; height: 56px; border-radius: 50%; flex-shrink: 0; box-shadow: 0 0 18px rgba(125,211,252,.45); animation: coinFloat 3s ease-in-out infinite; }
+  @keyframes coinFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+  .brand-logo { width: 26px; height: 26px; border-radius: 50%; }
+  .hdr-right { display: flex; align-items: center; gap: 10px; }
+  .icon-btn { background: #232a31; border: 1px solid #2e3841; color: #f2f2f2; font-size: 16px; width: 32px; height: 32px; border-radius: 9px; cursor: pointer; }
+  .progress-text { font-size: 12px; color: #c8d0d8; }
+  .metrics { display: flex; gap: 8px; margin-bottom: 12px; }
+  .metric { flex: 1; background: #151a1f; border: 1px solid #232a31; border-radius: 12px; padding: 10px 6px; text-align: center; }
+  .metric .label { font-size: 11px; color: #9aa5b1; text-transform: uppercase; letter-spacing: .5px; }
+  .metric .val { font-size: 16px; font-weight: 800; margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .btn { display: block; width: 100%; border: none; border-radius: 12px; padding: 14px; font-size: 16px; font-weight: 800; cursor: pointer; margin-bottom: 10px; position: relative; overflow: hidden; }
+  .btn-diamond { background: linear-gradient(135deg, #7dd3fc 0%, #e0f2fe 45%, #38bdf8 100%); color: #111; box-shadow: 0 4px 18px rgba(125,211,252,.35); }
+  .btn-diamond::after { content: ""; position: absolute; top: 0; left: -80%; width: 50%; height: 100%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.55), transparent); transform: skewX(-20deg); animation: shineSweep 3.5s ease-in-out infinite; }
+  @keyframes shineSweep { 0%, 60% { left: -80%; } 100% { left: 130%; } }
+  .btn-green { background: #16a34a; color: #fff; }
+  .btn-dark { background: #232a31; color: #f2f2f2; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .btn-row { display: flex; gap: 8px; }
+  .btn-row .btn { flex: 1; }
+  .energy { text-align: center; font-size: 13px; color: #c8d0d8; margin-bottom: 12px; }
+  .cap-warn { display: none; text-align: center; color: #38bdf8; font-size: 13px; font-weight: 700; margin-bottom: 10px; }
+  nav { position: fixed; left: 0; right: 0; bottom: 0; background: #10141a; border-top: 1px solid #232a31; display: flex; max-width: 480px; margin: 0 auto; }
+  nav button { flex: 1; background: none; border: none; color: #9aa5b1; font-size: 11px; padding: 10px 0 12px; cursor: pointer; }
+  nav button .ico { font-size: 20px; display: block; margin-bottom: 2px; }
+  nav button.active { color: #7dd3fc; font-weight: 700; }
+  .tab { display: none; }
+  .tab.active { display: block; }
+  .row { display: flex; justify-content: space-between; font-size: 14px; padding: 8px 0; border-bottom: 1px solid #232a31; }
+  .row:last-child { border-bottom: none; }
+  .row b { font-variant-numeric: tabular-nums; }
+  .link { color: #e0f2fe; word-break: break-all; font-size: 13px; }
+  .small { font-size: 13px; color: #9aa5b1; line-height: 1.5; }
+  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.7); align-items: flex-end; justify-content: center; z-index: 50; }
+  .modal.open { display: flex; }
+  .sheet { background: #151a1f; border: 1px solid #232a31; border-radius: 18px 18px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); width: 100%; max-width: 480px; max-height: 88vh; overflow-y: auto; }
+  .lvl-list { max-height: 320px; overflow-y: auto; margin-top: 6px; }
+  .lvl-row { display: flex; justify-content: space-between; gap: 6px; font-size: 13px; padding: 7px 2px; border-bottom: 1px solid #232a31; font-variant-numeric: tabular-nums; }
+  .lvl-row:last-child { border-bottom: none; }
+  .lvl-row b { color: #e0f2fe; }
+  .sheet h3 { font-size: 17px; margin-bottom: 10px; }
+  .toast { display: none; position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: #16a34a; color: #fff; font-weight: 700; padding: 10px 18px; border-radius: 99px; font-size: 14px; z-index: 60; }
+  .toast.show { display: block; }
+  .center { text-align: center; }
+  /* Form withdraw ala LOOT: kartu gelap + aksen berlian, tanpa putih polos. */
+  .wd-label-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 8px 0 6px; }
+  .wd-label-row .small { margin: 0; }
+  .wd-min { font-size: 12px; color: #6b7280; white-space: nowrap; }
+  .wd-amount-wrap { display: flex; align-items: center; gap: 8px; background: #1a1f26; border: 1px solid #2e3841; border-radius: 14px; padding: 10px 14px; }
+  .wd-amount-wrap:focus-within { border-color: #7dd3fc; box-shadow: 0 0 0 1px rgba(125,211,252,.35); }
+  .wd-amount-input { flex: 1; min-width: 0; background: transparent; border: none; outline: none; color: #e5e7eb; font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; -moz-appearance: textfield; }
+  .wd-amount-input::-webkit-outer-spin-button, .wd-amount-input::-webkit-inner-spin-button { -webkit-appearance: none; }
+  .wd-amount-input::placeholder { color: #6b7280; }
+  .wd-unit { color: #7dd3fc; font-weight: 800; font-size: 15px; letter-spacing: .5px; flex-shrink: 0; }
+  .wd-chips { display: flex; gap: 8px; margin: 10px 0 4px; }
+  .wd-chip { flex: 1; background: #1a1f26; border: 1px solid #2e3841; color: #c8d0d8; font-size: 13px; font-weight: 700; border-radius: 99px; padding: 8px 0; cursor: pointer; }
+  .wd-chip.selected { border-color: #7dd3fc; color: #e0f2fe; background: rgba(125,211,252,.12); }
+  .wd-dest { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #1a1f26; border: 1px solid #2e3841; border-radius: 12px; padding: 12px 14px; margin: 4px 0 6px; font-size: 14px; }
+  .wd-dest b { color: #e0f2fe; font-variant-numeric: tabular-nums; }
+  .wd-need-wallet { display: none; color: #38bdf8; font-size: 13px; font-weight: 700; text-align: center; margin: 8px 0 0; }
+</style>
+</head>
+<body>
+<div class="demo" id="demo" data-i18n="demo_banner">⚠️ Preview outside Telegram — open via the button in the @LodeGemsBot bot so actions (claim/tap) are actually saved.</div>
+
+<header>
+  <div class="brand"><img class="brand-logo" src="https://raw.githubusercontent.com/yasmeera/lode-gems/main/lode-logo-final-256.png" alt="Lode" onerror="this.style.display='none'"> Lode Miner <span class="badge">OFFICIAL</span></div>
+  <div class="hdr-right"><button class="icon-btn" id="btnLang" title="Language">🌐 EN</button><button class="icon-btn" id="btnRules" title="Rules">📜</button><div class="lvl" id="hdrLvl">Lvl 1</div></div>
+</header>
+
+<!-- ============ TAB: MINING ============ -->
+<section class="tab active" id="tab-mining">
+  <div class="card">
+    <h2 data-i18n="balance_label">App Balance</h2>
+    <div class="balance-row">
+      <div>
+        <div class="big"><span id="balance">0,0000</span> <span class="unit">Lode</span></div>
+        <div class="note" data-i18n="balance_note">in-app Lode — claim to turn into real tokens in the Wallet tab</div>
+      </div>
+      <img class="coin-img" src="https://raw.githubusercontent.com/yasmeera/lode-gems/main/lode-logo-final-256.png" alt="Lode" onerror="this.style.display='none'">
+    </div>
+  </div>
+
+  <div class="card" id="walletBanner" style="border-color:#38bdf8">
+    <h2 data-i18n="wallet_connect_heading">🔗 Connect Wallet</h2>
+    <p class="small" data-i18n="wallet_connect_prompt">Connect your wallet to start mining — passive mining runs only while your wallet is connected.</p>
+    <button class="btn btn-diamond" id="btnConnect" style="margin-top:10px;margin-bottom:0" data-i18n="connect_wallet_btn">🔗 Connect Wallet</button>
+  </div>
+  <div class="card" id="walletChip" style="display:none">
+    <div class="row" style="border-bottom:none"><span data-i18n="wallet_connected_label">🔗 Wallet connected</span><b id="walletAddrDash">—</b></div>
+    <button class="btn btn-dark" id="btnDisconnect" style="margin-bottom:0" data-i18n="disconnect_wallet_btn">Disconnect</button>
+  </div>
+
+  <div class="card">
+    <h2 data-i18n="active_mining">⛏️ Active Mining</h2>
+    <div><span class="status" id="miningStatus"><span class="live-dot" id="liveDot"></span><span id="miningStatusText">Berjalan</span></span></div>
+    <div class="mining-num">+<span id="claimable">0,0000</span> Lode</div>
+    <div class="note" id="tickRate">naik +0,0028 Lode/detik</div>
+    <div class="bar"><div id="barFill" style="width:0%"></div></div>
+    <div class="progress-text" id="progressText">0% ke Lvl 2</div>
+  </div>
+
+  <div class="metrics">
+    <div class="metric"><div class="label" data-i18n="per_hour_label">Per Hour</div><div class="val" id="mRate">10</div></div>
+    <div class="metric"><div class="label" data-i18n="per_day_label">Per Day</div><div class="val" id="mDaily">~240</div></div>
+    <div class="metric"><div class="label" data-i18n="boost_label">Boost</div><div class="val" id="mBoost">x1,0</div></div>
+  </div>
+
+  <div class="card">
+    <button class="btn btn-dark" id="btnLevels" data-i18n="levels_btn">📊 10-Level System</button>
+  </div>
+
+  <div class="cap-warn" id="capWarn" data-i18n="cap_warn">⏸️ 8-hour cap reached — claim first so mining runs again.</div>
+  <button class="btn btn-diamond" id="btnClaim" data-i18n="claim_btn">💎 Collect Mined Lode</button>
+  <div class="btn-row">
+    <button class="btn btn-green" id="btnTap" data-i18n="tap_btn">⛏️ Tap +1</button>
+    <button class="btn btn-dark" id="btnRefresh" data-i18n="refresh_btn">🔄 Refresh</button>
+  </div>
+  <div class="energy" id="energyLine">⚡ Energy: 100/100 · regen 1/min</div>
+
+  <div class="card">
+    <h2 data-i18n="next_level_heading">🎯 Next Level</h2>
+    <div style="font-weight:700" id="nextLvlName">Lvl 1</div>
+    <div class="bar"><div id="barFill2" style="width:0%"></div></div>
+    <div class="progress-text" id="nextRemaining">need 58 more Lode held</div>
+    <div class="row" style="margin-top:8px"><span data-i18n="stat_held">💎 Lode held (balance)</span><b id="statHeld">0,0000 Lode</b></div>
+    <div class="row"><span data-i18n="stat_total">📊 Total claimed</span><b id="statTotal">0,0000 Lode</b></div>
+    <div class="row"><span data-i18n="stat_today">📅 Estimated today</span><b id="statToday">~240 Lode</b></div>
+  </div>
+</section>
+
+<!-- ============ TAB: SHOP ============ -->
+<section class="tab" id="tab-shop">
+  <div class="card">
+    <h2>🛒 Shop</h2>
+    <div style="font-size:16px;font-weight:800;margin-bottom:6px" data-i18n="shop_buy_title">💎 Buy Lode</div>
+    <p class="small" data-i18n="shop_desc1">Plan: buy Rate Boost &amp; Energy with Lode.</p><p class="small" data-i18n="shop_desc2">Real Lode can be bought on STON.fi:</p>
+  </div>
+  <button class="btn btn-diamond" id="btnBuyStonfi" data-i18n="shop_buy">🔗 Buy Lode on STON.fi</button>
+</section>
+
+<!-- ============ TAB: MENU ============ -->
+<section class="tab" id="tab-menu">
+  <div class="card">
+    <h2>☰ Menu</h2>
+    <div class="row"><span data-i18n="menu_mission">📋 Mission: Invite 3 friends</span><b id="missionState">—</b></div>
+  </div>
+  <button class="btn btn-dark" id="btnMission" data-i18n="mission_btn">🎁 Claim Mission: Invite 3 Friends (+300 Lode)</button>
+  <div class="card">
+    <h2 data-i18n="channel_mission_heading">💎 Channel Mission</h2>
+    <div class="row"><span data-i18n="channel_mission">📣 Join @Lode_gems channel</span><b id="channelMissionState">—</b></div>
+    <div class="row"><span data-i18n="channel_mission_reward">🎁 Reward</span><b>+200 💎</b></div>
+  </div>
+  <button class="btn btn-dark" id="btnJoinChannel" data-i18n="channel_join_btn">📣 Join @Lode_gems</button>
+  <button class="btn btn-diamond" id="btnClaimChannel" data-i18n="channel_claim_btn">✅ Check &amp; Claim (+200 💎)</button>
+  <div class="card">
+    <h2 data-i18n="rules_heading">📜 Mining Rules</h2>
+    <p class="small" data-i18n="rules_text">18+, fair play, 1 account = 1 person. Passive mining runs by itself — claim before 8 hours so it keeps accumulating. Tap +1 Lode, energy 100, regen 1/min. Level comes from Lode held (balance) — 10 levels: Lvl 1 starts at 0 Lode held (15/hr); Lvl 10 needs 15,000 Lode (104.125/hr). Passive mining runs only while your wallet is connected — connect your wallet to start mining. Withdrawing lowers your balance — your level can drop. Your balance in the bot is Lode. Real Lode withdrawals are available now (min 7,500 Lode, 5% fee). Every request needs owner approval before payout.</p>
+  </div>
+</section>
+
+<!-- ============ TAB: FRIENDS ============ -->
+<section class="tab" id="tab-friends">
+  <div class="card">
+    <h2 data-i18n="friends_heading">👥 Friends</h2>
+    <div class="small" style="margin-bottom:6px" data-i18n="friends_link_label">🔗 Your link:</div>
+    <div class="link" id="refLink">—</div>
+    <div class="row" style="margin-top:8px"><span data-i18n="friends_active">👥 Active friends</span><b id="refCount">0</b></div>
+    <div class="row"><span data-i18n="friends_commission">💸 Your total commission (5%)</span><b id="refCommission">0,0000 Lode</b></div>
+    <div class="row"><span data-i18n="friends_new">🎁 New friends</span><b data-i18n="friends_new_bonus">+100 Lode on first claim</b></div>
+  </div>
+  <button class="btn btn-diamond" id="btnCopyRef" data-i18n="friends_copy">📤 Copy Referral Link</button>
+</section>
+
+<!-- ============ TAB: WALLET ============ -->
+<section class="tab" id="tab-wallet">
+  <div class="card">
+    <h2 data-i18n="wallet_connect_heading">🔗 Connect Wallet</h2>
+    <div class="row"><span data-i18n="wallet_status_label">Status</span><b id="walletStatusTab">—</b></div>
+    <div class="row"><span data-i18n="wallet_address_label">Address</span><b id="walletAddrTab">—</b></div>
+    <button class="btn btn-diamond" id="btnConnectTab" style="margin-top:10px;margin-bottom:0" data-i18n="connect_wallet_btn">🔗 Connect Wallet</button>
+    <button class="btn btn-dark" id="btnDisconnectTab" style="margin-top:10px;margin-bottom:0;display:none" data-i18n="disconnect_wallet_btn">Disconnect</button>
+  </div>
+  <div class="card">
+    <h2 data-i18n="wallet_heading">👛 Wallet</h2>
+    <div class="row"><span data-i18n="wallet_balance_label">💎 Lode balance</span><b><span id="walletBalance">0,0000</span> Lode</b></div>
+    <div class="row"><span data-i18n="wallet_withdrawn">💎 Total withdrawn</span><b>0 Lode</b></div>
+    <div class="row"><span data-i18n="wallet_withdraw_label">💳 Withdraw real Lode</span><b data-i18n="coming_soon">✅ Available</b></div>
+    <p class="small" style="margin-top:8px" data-i18n="withdraw_note">Minimum 7,500 Lode · 5% fee · processed in 1–24 hours</p>
+  </div>
+  <div class="card">
+    <h2 data-i18n="withdraw_title">💸 Withdraw Lode</h2>
+    <div class="wd-label-row"><span class="small" data-i18n="withdraw_amount_label">Withdrawal Amount</span><span class="wd-min" data-i18n="withdraw_min_label">Min. 7,500 Lode</span></div>
+    <div class="wd-amount-wrap">
+      <input class="wd-amount-input" type="number" id="wdAmount" min="7500" step="1" placeholder="7500">
+      <span class="wd-unit">Lode</span>
+    </div>
+    <div class="wd-chips" id="wdChips">
+      <button type="button" class="wd-chip" data-amount="7500">7.5k</button>
+      <button type="button" class="wd-chip" data-amount="10000">10k</button>
+      <button type="button" class="wd-chip" data-amount="25000">25k</button>
+      <button type="button" class="wd-chip" data-amount="50000">50k</button>
+      <button type="button" class="wd-chip" data-amount="100000">100k</button>
+      <button type="button" class="wd-chip" data-amount="max" data-i18n="withdraw_max_chip">MAX</button>
+    </div>
+    <div class="small" style="margin:8px 0 4px" data-i18n="withdraw_dest_label">Destination</div>
+    <div class="wd-dest"><span class="small" data-i18n="wallet_connected_label">🔗 Wallet connected</span><b id="wdDest">—</b></div>
+    <div class="row"><span data-i18n="withdraw_fee_label">Fee (5%)</span><b id="wdFee">0.0000 Lode</b></div>
+    <div class="row"><span data-i18n="withdraw_net_label">You receive</span><b id="wdNet">0.0000 Lode</b></div>
+    <div class="note" id="wdPending" style="display:none"></div>
+    <button class="btn btn-diamond" id="btnWithdraw" style="margin-top:10px" data-i18n="withdraw_submit">💸 Request Withdrawal</button>
+    <p class="wd-need-wallet" id="wdNeedWallet" data-i18n="withdraw_need_wallet">Connect your wallet first to withdraw.</p>
+    <p class="small" style="margin-top:8px" data-i18n="withdraw_note3">Every request needs owner approval before payout — no automatic payouts. Processed in 1–24 hours after approval.</p>
+  </div>
+  <button class="btn btn-diamond" id="btnPoolStonfi" data-i18n="wallet_pool">🔗 View Lode on STON.fi</button>
+  <button class="btn btn-dark" id="btnSupport" data-i18n="support_btn">💬 Support</button>
+</section>
+
+<nav>
+  <button data-tab="mining" class="active"><span class="ico">⛏️</span><span data-i18n="tab_mine">Mining</span></button>
+  <button data-tab="shop"><span class="ico">🛒</span><span data-i18n="tab_shop">Shop</span></button>
+  <button data-tab="menu"><span class="ico">☰</span><span data-i18n="tab_menu">Menu</span></button>
+  <button data-tab="friends"><span class="ico">👥</span><span data-i18n="tab_friends">Friends</span></button>
+  <button data-tab="wallet"><span class="ico">👛</span><span data-i18n="tab_wallet">Wallet</span></button>
+</nav>
+
+<!-- Modal audit klaim 2 langkah (pengganti "slide to collect" LOOT) -->
+<div class="modal" id="claimModal">
+  <div class="sheet">
+    <h3 data-i18n="audit_title">🔍 Mining Audit</h3>
+    <div class="row"><span data-i18n="audit_collected">Collected</span><b>+<span id="auditAmount">0,0000</span> Lode</b></div>
+    <div class="row"><span data-i18n="audit_duration">Mining duration</span><b id="auditDuration">—</b></div>
+    <div class="row"><span data-i18n="audit_new_balance">New balance</span><b><span id="auditNewBalance">0,0000</span> Lode</b></div>
+    <p class="small" style="margin:10px 0" data-i18n="audit_note">✔️ Recorded — mining restarts from 0 after claiming.</p>
+    <button class="btn btn-diamond" id="btnClaimConfirm" data-i18n="audit_confirm">✅ Claim Now</button>
+    <button class="btn btn-dark" id="btnClaimCancel" data-i18n="audit_cancel">❌ Cancel</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Modal aturan singkat (ikon buku di header, ala LOOT) -->
+<div class="modal" id="rulesModal">
+  <div class="sheet">
+    <h3 data-i18n="rules_heading">📜 Mining Rules</h3>
+    <p class="small" data-i18n="rules_modal_text">18+, fair play, 1 account = 1 person. Passive mining runs by itself — claim before 8 hours so it keeps accumulating. Tap +1 Lode, energy 100, regen 1/min. Level comes from Lode held (10 levels, Lvl 1 from 0 Lode, 15/hr; Lvl 10 needs 15,000 Lode, 104.125/hr). Withdrawing lowers your balance — your level can drop. Your balance in the bot is Lode. Real Lode withdrawals are available now (min 7,500 Lode, 5% fee). Every request needs owner approval before payout.</p>
+    <button class="btn btn-dark" id="btnRulesClose" style="margin-top:12px" data-i18n="close_btn">Close</button>
+  </div>
+</div>
+
+<!-- Modal Sistem 10 Level (mengikuti screenshot LOOT) -->
+<div class="modal" id="levelsModal">
+  <div class="sheet">
+    <h3 data-i18n="levels_title">📊 10-Level System</h3>
+    <div class="card" style="margin-bottom:10px">
+      <h2 data-i18n="levels_status">Your Current Status</h2>
+      <div class="row"><span data-i18n="status_level">Level</span><b id="myLevel">Level 1/10</b></div>
+      <div class="row"><span data-i18n="speed_label">Speed</span><b id="myRate">0.00/hr</b></div>
+      <div class="row"><span data-i18n="boost_label">Boost</span><b id="myBoost">×0.00</b></div>
+      <div class="row"><span data-i18n="daily_label">Daily earnings</span><b id="myDaily">0/day</b></div>
+      <div class="row"><span data-i18n="status_label">Status</span><b id="myStatus">🔒 Inactive (Paused)</b></div>
+    </div>
+    <div class="card" style="margin-bottom:10px">
+      <h2 data-i18n="levels_calc">🧮 Calculate Level</h2>
+      <input class="calc-input" type="number" id="calcLevel" min="1" max="10" value="1">
+      <div class="row"><span data-i18n="hold_label">Hold required</span><b id="calcHold">0 Lode</b></div>
+      <div class="row"><span data-i18n="speed_label">Speed</span><b id="calcRate">15.00/hr</b></div>
+      <div class="row"><span data-i18n="boost_label">Boost</span><b id="calcBoost">×1.00</b></div>
+      <div class="row"><span data-i18n="daily_label">Daily earnings</span><b id="calcDaily">360/day</b></div>
+    </div>
+    <div class="card" style="margin-bottom:10px">
+      <h2 data-i18n="levels_list">Level List</h2>
+      <div class="lvl-list" id="lvlList"></div>
+    </div>
+    <button class="btn btn-dark" id="btnLevelsClose" style="margin-top:12px" data-i18n="close_btn">Close</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+  var inTelegram = !!tg;
+
+  // ---------- state awal dari query param URL (diisi bot) ----------
+  var q = new URLSearchParams(location.search);
+  function num(name, def) { var v = parseFloat(q.get(name)); return isFinite(v) ? v : def; }
+  function str(name, def) { var v = q.get(name); return (v === null || v === "") ? def : v; }
+
+  var MAX_HOURS = 8;
+  var S = {
+    balance: num("balance", 0),
+    claimable: num("claimable", 0),
+    rate: num("rate", 0),
+    daily: num("daily", 0),
+    boost: num("boost", 0),
+    level: Math.max(1, Math.round(num("level", 1))),
+    progress: Math.max(0, Math.min(1, num("progress", 0))),
+    nextLevel: num("next_level", 2),
+    nextThreshold: num("next_threshold", 116),
+    walletConnected: q.get("wallet_connected") === "1",
+    wallet: str("wallet", ""),
+    walletShort: str("wallet_short", ""),
+    energy: Math.round(num("energy", 100)),
+    maxEnergy: Math.round(num("max_energy", 100)),
+    energyTs: Math.round(num("energy_ts", Date.now() / 1000)),
+    accHours: Math.min(MAX_HOURS, Math.max(0, num("acc_hours", 0))),
+    totalClaimed: num("total_claimed", 0),
+    referrals: Math.round(num("referrals", 0)),
+    commission: num("commission", 0),
+    refLink: str("ref_link", ""),
+    poolUrl: str("pool_url", "https://app.ston.fi/pools/EQCgX4UfQA3S6VEJyMkf67L0QsdBPLOT1u68fPLCxiwhI-No"),
+    swapUrl: str("swap_url", "https://app.ston.fi/swap?ft=TON&tt=EQDtM7FZc47VpGK49j4YrXy3fAYCOZZ6kvnIB2tkGM4Ausfu"),
+    wdPending: Math.round(num("wd_pending", 0)),
+    wdPendingAmount: num("wd_pending_amount", 0),
+    bot: str("bot", "LodeGemsBot"),
+    missionChannel: str("mission_channel", "@Lode_gems"),
+    missionChannelUrl: str("mission_channel_url", "https://t.me/Lode_gems"),
+    missionChannelDone: q.get("mission_channel_done") === "1",
+    missionChannelReward: num("mission_channel_reward", 200),
+    supportUrl: str("support_url", "https://t.me/LodeGems_Support")
+  };
+  var lastTapAt = 0;
+  // ---------- bahasa (EN default, ID/RU/AR) ----------
+  // Pilihan: param URL ?lang= -> localStorage "vein_lang" -> "en".
+  // Arab memakai layout RTL (dir="rtl" pada <html>).
+  var LANGS = ["en", "id", "ru", "ar"];
+  var LOCALES = { en: "en-US", id: "id-ID", ru: "ru-RU", ar: "ar-u-nu-latn" };
+  var I18N = {
+    en: {
+      demo_banner: "⚠️ Preview outside Telegram — open via the button in the @LodeGemsBot bot so actions (claim/tap) are actually saved.",
+      balance_label: "App Balance",
+      balance_note: "in-app Lode — claim to turn into real tokens in the Wallet tab",
+      active_mining: "⛏️ Active Mining",
+      rising: "rising +{x} Lode/s",
+      per_hour: "/hr",
+      per_day: "/day",
+      per_hour_label: "Per Hour",
+      per_day_label: "Per Day",
+      levels_btn: "📊 10-Level System",
+      cap_warn: "⏸️ 8-hour cap reached — claim first so mining runs again.",
+      claim_btn: "💎 Collect Mined Lode",
+      tap_btn: "⛏️ Tap +1",
+      refresh_btn: "🔄 Refresh",
+      energy_line: "⚡ Energy: {e}/{m} · regen 1/min",
+      next_level_heading: "🎯 Next Level",
+      next_lvl_name: "Lvl {n} (rate {r}{u})",
+      next_remaining: "need {x} more Lode held",
+      max_level: "Max level reached 🎉 (Lvl {n})",
+      max_boost: "max multiplier {x}",
+      stat_held: "💎 Lode held (balance)",
+      stat_total: "📊 Total claimed",
+      stat_today: "📅 Estimated today",
+      progress_to: "{pct} to Lvl {n} (need {x} Lode held)",
+      progress_max: "100% — Max level (Lvl {n})",
+      paused_status: "⏸️ Paused — connect your wallet to start mining",
+      running: "Running",
+      shop_buy_title: "💎 Buy Lode",
+      shop_desc1: "Plan: buy Rate Boost & Energy with Lode.",
+      shop_desc2: "Real Lode can be bought on STON.fi:",
+      shop_buy: "🔗 Buy Lode on STON.fi",
+      menu_mission: "📋 Mission: Invite 3 friends",
+      mission_btn: "🎁 Claim Mission: Invite 3 Friends (+300 Lode)",
+      mission_ready: "🎁 Claimable (3/3 friends)",
+      mission_wait: "⏳ {n}/3 friends",
+      channel_mission_heading: "💎 Channel Mission",
+      channel_mission: "📣 Join @Lode_gems channel",
+      channel_mission_reward: "🎁 Reward",
+      channel_mission_done: "✅ Claimed",
+      channel_mission_wait: "⏳ Not claimed yet",
+      channel_join_btn: "📣 Join @Lode_gems",
+      channel_claim_btn: "✅ Check & Claim (+200 💎)",
+      channel_mission_claimed: "✅ Already claimed.",
+      support_btn: "💬 Support",
+      rules_heading: "📜 Mining Rules",
+      rules_text: "18+, fair play, 1 account = 1 person. Passive mining runs by itself — claim before 8 hours so it keeps accumulating. Tap +1 Lode, energy 100, regen 1/min. Level comes from Lode held (balance) — 10 levels: Lvl 1 starts at 0 Lode held (15/hr); Lvl 10 needs 15,000 Lode (104.125/hr). Passive mining runs only while your wallet is connected — connect your wallet to start mining. Withdrawing lowers your balance — your level can drop. Your balance in the bot is Lode. Real Lode withdrawals are available now (min 7,500 Lode, 5% fee). Every request needs owner approval before payout.",
+      rules_modal_text: "18+, fair play, 1 account = 1 person. Passive mining runs by itself — claim before 8 hours so it keeps accumulating. Tap +1 Lode, energy 100, regen 1/min. Level comes from Lode held (10 levels, Lvl 1 from 0 Lode, 15/hr; Lvl 10 needs 15,000 Lode, 104.125/hr). Withdrawing lowers your balance — your level can drop. Your balance in the bot is Lode. Real Lode withdrawals are available now (min 7,500 Lode, 5% fee). Every request needs owner approval before payout.",
+      friends_heading: "👥 Friends",
+      friends_link_label: "🔗 Your link:",
+      friends_active: "👥 Active friends",
+      friends_commission: "💸 Your total commission (5%)",
+      friends_new: "🎁 New friends",
+      friends_new_bonus: "+100 Lode on first claim",
+      friends_copy: "📤 Copy Referral Link",
+      wallet_heading: "👛 Wallet",
+      wallet_connect_heading: "🔗 Connect Wallet",
+      wallet_connect_prompt: "Connect your wallet to start mining — passive mining runs only while your wallet is connected.",
+      connect_wallet_btn: "🔗 Connect Wallet",
+      disconnect_wallet_btn: "Disconnect",
+      wallet_connected_label: "🔗 Wallet connected",
+      wallet_status_label: "Status",
+      wallet_address_label: "Address",
+      wallet_not_connected: "Not connected",
+      wallet_unavailable: "Wallet connect is unavailable right now — reopen the app to try again.",
+      wallet_balance_label: "💎 Lode balance",
+      wallet_withdrawn: "💎 Total withdrawn",
+      wallet_withdraw_label: "💳 Withdraw real Lode",
+      coming_soon: "✅ Available",
+      withdraw_note: "Minimum 7,500 Lode · 5% fee · processed in 1–24 hours",
+      wallet_pool: "🔗 View Lode on STON.fi",
+      withdraw_title: "💸 Withdraw Lode",
+      withdraw_amount_label: "Withdrawal Amount",
+      withdraw_min_label: "Min. 7,500 Lode",
+      withdraw_dest_label: "Destination",
+      withdraw_max_chip: "MAX",
+      withdraw_need_wallet: "Connect your wallet first to withdraw.",
+      withdraw_fee_label: "Fee (5%)",
+      withdraw_net_label: "You receive",
+      withdraw_submit: "💸 Request Withdrawal",
+      withdraw_note3: "Every request needs owner approval before payout — no automatic payouts. Processed in 1–24 hours after approval.",
+      wd_pending_line: "⏳ Withdrawal #{id} ({x} Lode) — waiting for owner approval.",
+      toast_withdraw_sent: "✅ Withdrawal request sent — waiting for owner approval.",
+      toast_withdraw_min: "Minimum withdrawal is 7,500 Lode.",
+      tab_mine: "Mining",
+      tab_shop: "Shop",
+      tab_menu: "Menu",
+      tab_friends: "Friends",
+      tab_wallet: "Wallet",
+      audit_title: "🔍 Mining Audit",
+      audit_collected: "Collected",
+      audit_duration: "Mining duration",
+      audit_new_balance: "New balance",
+      audit_note: "✔️ Recorded — mining restarts from 0 after claiming.",
+      audit_confirm: "✅ Claim Now",
+      audit_cancel: "❌ Cancel",
+      close_btn: "Close",
+      levels_title: "📊 10-Level System",
+      levels_status: "Your Current Status",
+      status_level: "Level",
+      speed_label: "Speed",
+      boost_label: "Boost",
+      daily_label: "Daily earnings",
+      status_label: "Status",
+      status_inactive: "🔒 Inactive (Paused)",
+      status_active: "✅ Active",
+      levels_calc: "🧮 Calculate Level",
+      hold_label: "Hold required",
+      levels_list: "Level List",
+      hours: "h",
+      minutes: "m",
+      less_min: "less than 1 minute",
+      toast_open_bot: "Open via the Telegram bot to save it.",
+      toast_send_fail: "Failed to send — try again.",
+      toast_nothing: "Nothing to claim yet.",
+      toast_claimed: "✅ Collected! Check the bot chat for details.",
+      toast_no_energy: "⚡ Out of energy — wait for regen (1/min).",
+      toast_sync: "Requesting fresh data — check the bot chat.",
+      toast_need_friends: "You need 3 friends first.",
+      toast_mission_sent: "🎁 Mission claim sent!",
+      toast_ref_copied: "📤 Referral link copied."
+    },
+    id: {
+      demo_banner: "⚠️ Pratinjau di luar Telegram — buka lewat tombol di bot @LodeGemsBot supaya aksi (klaim/tap) benar-benar tersimpan.",
+      balance_label: "Saldo Aplikasi",
+      balance_note: "Lode in-app — klaim jadi token asli di menu Wallet",
+      active_mining: "⛏️ Mining Aktif",
+      rising: "naik +{x} Lode/detik",
+      per_hour: "/jam",
+      per_day: "/hari",
+      per_hour_label: "Per jam",
+      per_day_label: "Per hari",
+      levels_btn: "📊 Sistem 10 Level",
+      cap_warn: "⏸️ Cap 8 jam tercapai — klaim dulu biar mining jalan lagi.",
+      claim_btn: "💎 Klaim Lode Hasil Mining",
+      tap_btn: "⛏️ Nambang +1",
+      refresh_btn: "🔄 Refresh",
+      energy_line: "⚡ Energi: {e}/{m} · pulih 1/menit",
+      next_level_heading: "🎯 Level Berikutnya",
+      next_lvl_name: "Lvl {n} (rate {r}{u})",
+      next_remaining: "butuh {x} Lode ditahan lagi",
+      max_level: "Level maks tercapai 🎉 (Lvl {n})",
+      max_boost: "pengali maks {x}",
+      stat_held: "💎 Lode ditahan (saldo)",
+      stat_total: "📊 Total klaim",
+      stat_today: "📅 Perkiraan hari ini",
+      progress_to: "{pct} ke Lvl {n} (butuh {x} Lode ditahan)",
+      progress_max: "100% — Level maks (Lvl {n})",
+      paused_status: "⏸️ Jeda — hubungkan dompet untuk mulai mining",
+      running: "Berjalan",
+      shop_buy_title: "💎 Beli Lode",
+      shop_desc1: "Rencana: beli Boost Rate & Energi pakai Lode.",
+      shop_desc2: "Lode asli bisa dibeli di STON.fi:",
+      shop_buy: "🔗 Beli Lode di STON.fi",
+      menu_mission: "📋 Misi: Undang 3 teman",
+      mission_btn: "🎁 Klaim Misi: Undang 3 Teman (+300 Lode)",
+      mission_ready: "🎁 Bisa diklaim (3/3 teman)",
+      mission_wait: "⏳ {n}/3 teman",
+      channel_mission_heading: "💎 Misi Channel",
+      channel_mission: "📣 Gabung channel @Lode_gems",
+      channel_mission_reward: "🎁 Hadiah",
+      channel_mission_done: "✅ Sudah diklaim",
+      channel_mission_wait: "⏳ Belum diklaim",
+      channel_join_btn: "📣 Gabung @Lode_gems",
+      channel_claim_btn: "✅ Cek & Klaim (+200 💎)",
+      channel_mission_claimed: "✅ Sudah diklaim.",
+      support_btn: "💬 Support",
+      rules_heading: "📜 Aturan Mining",
+      rules_text: "18+, fair play, 1 akun = 1 orang. Mining pasif berjalan sendiri — klaim sebelum 8 jam biar tidak berhenti bertambah. Tap +1 Lode, energi 100, pulih 1/menit. Level dari Lode yang ditahan (saldo) — 10 level: Lvl 1 mulai dari 0 Lode ditahan (15/jam); Lvl 10 butuh 15.000 Lode (104,125/jam). Mining pasif hanya jalan saat dompet terhubung — hubungkan dompet untuk mulai mining. Withdraw menurunkan saldo — level bisa turun. Saldo di bot adalah Lode. Withdraw Lode asli sudah tersedia (min 7.500 Lode, fee 5%). Setiap permintaan butuh approve owner sebelum dibayar.",
+      rules_modal_text: "18+, fair play, 1 akun = 1 orang. Mining pasif berjalan sendiri — klaim sebelum 8 jam biar tidak berhenti bertambah. Tap +1 Lode, energi 100, pulih 1/menit. Level dari Lode yang ditahan (10 level, Lvl 1 dari 0 Lode, 15/jam; Lvl 10 butuh 15.000 Lode, 104,125/jam). Withdraw menurunkan saldo — level bisa turun. Saldo di bot adalah Lode. Withdraw Lode asli sudah tersedia (min 7.500 Lode, fee 5%). Setiap permintaan butuh approve owner sebelum dibayar.",
+      friends_heading: "👥 Teman",
+      friends_link_label: "🔗 Link kamu:",
+      friends_active: "👥 Teman aktif",
+      friends_commission: "💸 Total komisi kamu (5%)",
+      friends_new: "🎁 Teman baru",
+      friends_new_bonus: "+100 Lode di klaim pertama",
+      friends_copy: "📤 Salin Link Referral",
+      wallet_heading: "👛 Dompet",
+      wallet_connect_heading: "🔗 Hubungkan Dompet",
+      wallet_connect_prompt: "Hubungkan dompet untuk mulai mining — mining pasif hanya jalan saat dompet terhubung.",
+      connect_wallet_btn: "🔗 Hubungkan Dompet",
+      disconnect_wallet_btn: "Putuskan",
+      wallet_connected_label: "🔗 Dompet terhubung",
+      wallet_status_label: "Status",
+      wallet_address_label: "Alamat",
+      wallet_not_connected: "Belum terhubung",
+      wallet_unavailable: "Hubungkan dompet sedang tidak tersedia — buka lagi aplikasinya untuk mencoba.",
+      wallet_balance_label: "💎 Saldo Lode",
+      wallet_withdrawn: "💎 Total ditarik",
+      wallet_withdraw_label: "💳 Withdraw Lode asli",
+      coming_soon: "✅ Tersedia",
+      withdraw_note: "Minimal 7.500 Lode · Fee 5% · Proses 1–24 jam",
+      wallet_pool: "🔗 Lihat Lode di STON.fi",
+      withdraw_title: "💸 Withdraw Lode",
+      withdraw_amount_label: "Jumlah Penarikan",
+      withdraw_min_label: "Min. 7.500 Lode",
+      withdraw_dest_label: "Tujuan",
+      withdraw_max_chip: "MAKS",
+      withdraw_need_wallet: "Hubungkan dompet dulu untuk withdraw.",
+      withdraw_fee_label: "Fee (5%)",
+      withdraw_net_label: "Kamu terima",
+      withdraw_submit: "💸 Minta Withdraw",
+      withdraw_note3: "Setiap permintaan butuh approve owner sebelum dibayar — tidak ada payout otomatis. Diproses 1–24 jam setelah disetujui.",
+      wd_pending_line: "⏳ Withdraw #{id} ({x} Lode) — menunggu approve owner.",
+      toast_withdraw_sent: "✅ Permintaan withdraw terkirim — menunggu approve owner.",
+      toast_withdraw_min: "Minimal withdraw 7.500 Lode.",
+      tab_mine: "Mining",
+      tab_shop: "Shop",
+      tab_menu: "Menu",
+      tab_friends: "Teman",
+      tab_wallet: "Dompet",
+      audit_title: "🔍 Audit Hasil Mining",
+      audit_collected: "Yang terkumpul",
+      audit_duration: "Durasi mining",
+      audit_new_balance: "Saldo baru",
+      audit_note: "✔️ Tercatat — mining mulai lagi dari 0 setelah klaim.",
+      audit_confirm: "✅ Klaim Sekarang",
+      audit_cancel: "❌ Batal",
+      close_btn: "Tutup",
+      levels_title: "📊 Sistem 10 Level",
+      levels_status: "Status Anda Saat Ini",
+      status_level: "Level",
+      speed_label: "Kecepatan",
+      boost_label: "Boost",
+      daily_label: "Pendapatan harian",
+      status_label: "Status",
+      status_inactive: "🔒 Tidak Aktif (Jeda)",
+      status_active: "✅ Aktif",
+      levels_calc: "🧮 Hitung Level",
+      hold_label: "Hold yang dibutuhkan",
+      levels_list: "Daftar Level",
+      hours: "jam",
+      minutes: "menit",
+      less_min: "kurang dari 1 menit",
+      toast_open_bot: "Buka lewat bot Telegram supaya tersimpan.",
+      toast_send_fail: "Gagal mengirim — coba lagi.",
+      toast_nothing: "Belum ada yang bisa diklaim.",
+      toast_claimed: "✅ Terkumpul! Cek chat bot untuk rinciannya.",
+      toast_no_energy: "⚡ Energi habis — tunggu pulih 1/menit.",
+      toast_sync: "Meminta data terbaru — cek chat bot.",
+      toast_need_friends: "Butuh 3 teman dulu.",
+      toast_mission_sent: "🎁 Klaim misi terkirim!",
+      toast_ref_copied: "📤 Link referral disalin."
+    },
+    ru: {
+      demo_banner: "⚠️ Предпросмотр вне Telegram — откройте через кнопку в боте @LodeGemsBot, чтобы действия (клейм/тап) действительно сохранялись.",
+      balance_label: "Баланс приложения",
+      balance_note: "Lode в приложении — заберите, чтобы получить настоящие токены во вкладке «Кошелёк»",
+      active_mining: "⛏️ Активный майнинг",
+      rising: "растёт +{x} Lode/сек",
+      per_hour: "/ч",
+      per_day: "/день",
+      per_hour_label: "В час",
+      per_day_label: "В день",
+      levels_btn: "📊 Система 10 уровней",
+      cap_warn: "⏸️ Достигнут лимит 8 часов — сначала заберите, чтобы майнинг продолжился.",
+      claim_btn: "💎 Забрать добытые Lode",
+      tap_btn: "⛏️ Тап +1",
+      refresh_btn: "🔄 Обновить",
+      energy_line: "⚡ Энергия: {e}/{m} · +1/мин",
+      next_level_heading: "🎯 Следующий уровень",
+      next_lvl_name: "Ур. {n} (скорость {r}{u})",
+      next_remaining: "нужно ещё {x} Lode",
+      max_level: "Максимальный уровень достигнут 🎉 (ур. {n})",
+      max_boost: "максимальный множитель {x}",
+      stat_held: "💎 Удерживаемые Lode (баланс)",
+      stat_total: "📊 Всего получено",
+      stat_today: "📅 Прогноз на сегодня",
+      progress_to: "{pct} до ур. {n} (нужно {x} Lode)",
+      progress_max: "100% — Максимальный уровень (ур. {n})",
+      paused_status: "⏸️ Пауза — подключите кошелёк, чтобы начать майнинг",
+      running: "Работает",
+      shop_buy_title: "💎 Купить Lode",
+      shop_desc1: "План: покупка буста скорости и энергии за Lode.",
+      shop_desc2: "Настоящий Lode можно купить на STON.fi:",
+      shop_buy: "🔗 Купить Lode на STON.fi",
+      menu_mission: "📋 Задание: пригласите 3 друзей",
+      mission_btn: "🎁 Забрать задание: пригласите 3 друзей (+300 Lode)",
+      mission_ready: "🎁 Можно забрать (3/3 друга)",
+      mission_wait: "⏳ {n}/3 друга",
+      channel_mission_heading: "💎 Задание канала",
+      channel_mission: "📣 Вступите в канал @Lode_gems",
+      channel_mission_reward: "🎁 Награда",
+      channel_mission_done: "✅ Получено",
+      channel_mission_wait: "⏳ Ещё не получено",
+      channel_join_btn: "📣 Вступить в @Lode_gems",
+      channel_claim_btn: "✅ Проверить и забрать (+200 💎)",
+      channel_mission_claimed: "✅ Уже получено.",
+      support_btn: "💬 Поддержка",
+      rules_heading: "📜 Правила майнинга",
+      rules_text: "18+, честная игра, 1 аккаунт = 1 человек. Пассивный майнинг идёт сам — забирайте до 8 часов, чтобы он не останавливался. Тап +1 Lode, энергия 100, +1/мин. Уровень зависит от удерживаемых Lode (баланс) — 10 уровней: ур. 1 начинается с 0 Lode (15/ч); ур. 10 требует 15 000 Lode (104,125/ч). Пассивный майнинг идёт только при подключённом кошельке — подключите кошелёк, чтобы начать майнинг. Вывод снижает баланс — уровень может упасть. Баланс в боте — это Lode. Вывод настоящего Lode уже доступен (мин. 7 500 Lode, комиссия 5%). Каждый запрос требует одобрения владельца перед выплатой.",
+      rules_modal_text: "18+, честная игра, 1 аккаунт = 1 человек. Пассивный майнинг идёт сам — забирайте до 8 часов, чтобы он не останавливался. Тап +1 Lode, энергия 100, +1/мин. Уровень зависит от удерживаемых Lode (10 уровней: ур. 1 от 0 Lode, 15/ч; ур. 10 требует 15 000 Lode, 104,125/ч). Вывод снижает баланс — уровень может упасть. Баланс в боте — это Lode. Вывод настоящего Lode уже доступен (мин. 7 500 Lode, комиссия 5%). Каждый запрос требует одобрения владельца перед выплатой.",
+      friends_heading: "👥 Друзья",
+      friends_link_label: "🔗 Ваша ссылка:",
+      friends_active: "👥 Активные друзья",
+      friends_commission: "💸 Ваша общая комиссия (5%)",
+      friends_new: "🎁 Новые друзья",
+      friends_new_bonus: "+100 Lode за первый клейм",
+      friends_copy: "📤 Скопировать реферальную ссылку",
+      wallet_heading: "👛 Кошелёк",
+      wallet_connect_heading: "🔗 Подключить кошелёк",
+      wallet_connect_prompt: "Подключите кошелёк, чтобы начать майнинг — пассивный майнинг идёт только при подключённом кошельке.",
+      connect_wallet_btn: "🔗 Подключить кошелёк",
+      disconnect_wallet_btn: "Отключить",
+      wallet_connected_label: "🔗 Кошелёк подключён",
+      wallet_status_label: "Статус",
+      wallet_address_label: "Адрес",
+      wallet_not_connected: "Не подключён",
+      wallet_unavailable: "Подключение кошелька сейчас недоступно — откройте приложение ещё раз.",
+      wallet_balance_label: "💎 Баланс Lode",
+      wallet_withdrawn: "💎 Всего выведено",
+      wallet_withdraw_label: "💳 Вывод настоящего Lode",
+      coming_soon: "✅ Доступно",
+      withdraw_note: "Минимум 7 500 Lode · комиссия 5% · обработка 1–24 часа",
+      wallet_pool: "🔗 Смотреть Lode на STON.fi",
+      withdraw_title: "💸 Вывод Lode",
+      withdraw_amount_label: "Сумма вывода",
+      withdraw_min_label: "Мин. 7 500 Lode",
+      withdraw_dest_label: "Получатель",
+      withdraw_max_chip: "МАКС",
+      withdraw_need_wallet: "Сначала подключите кошелёк, чтобы вывести.",
+      withdraw_fee_label: "Комиссия (5%)",
+      withdraw_net_label: "Вы получите",
+      withdraw_submit: "💸 Запросить вывод",
+      withdraw_note3: "Каждый запрос требует одобрения владельца перед выплатой — автоматических выплат нет. Обработка 1–24 часа после одобрения.",
+      wd_pending_line: "⏳ Вывод #{id} ({x} Lode) — ждёт одобрения владельца.",
+      toast_withdraw_sent: "✅ Запрос на вывод отправлен — ждёт одобрения владельца.",
+      toast_withdraw_min: "Минимальный вывод — 7 500 Lode.",
+      tab_mine: "Майнинг",
+      tab_shop: "Магазин",
+      tab_menu: "Меню",
+      tab_friends: "Друзья",
+      tab_wallet: "Кошелёк",
+      audit_title: "🔍 Аудит майнинга",
+      audit_collected: "Добыто",
+      audit_duration: "Длительность майнинга",
+      audit_new_balance: "Новый баланс",
+      audit_note: "✔️ Записано — майнинг начнётся с 0 после получения.",
+      audit_confirm: "✅ Забрать сейчас",
+      audit_cancel: "❌ Отмена",
+      close_btn: "Закрыть",
+      levels_title: "📊 Система 10 уровней",
+      levels_status: "Ваш текущий статус",
+      status_level: "Уровень",
+      speed_label: "Скорость",
+      boost_label: "Буст",
+      daily_label: "Дневной доход",
+      status_label: "Статус",
+      status_inactive: "🔒 Неактивен (Пауза)",
+      status_active: "✅ Активен",
+      levels_calc: "🧮 Рассчитать уровень",
+      hold_label: "Требуемый холд",
+      levels_list: "Список уровней",
+      hours: "ч",
+      minutes: "мин",
+      less_min: "меньше 1 минуты",
+      toast_open_bot: "Откройте через Telegram-бота, чтобы сохранить.",
+      toast_send_fail: "Не удалось отправить — попробуйте снова.",
+      toast_nothing: "Пока нечего забирать.",
+      toast_claimed: "✅ Получено! Подробности — в чате бота.",
+      toast_no_energy: "⚡ Нет энергии — подождите восстановления (1/мин).",
+      toast_sync: "Запрашиваю свежие данные — проверьте чат бота.",
+      toast_need_friends: "Сначала нужны 3 друга.",
+      toast_mission_sent: "🎁 Клейм задания отправлен!",
+      toast_ref_copied: "📤 Реферальная ссылка скопирована."
+    },
+    ar: {
+      demo_banner: "⚠️ معاينة خارج تيليجرام — افتح عبر الزر في بوت @LodeGemsBot حتى تُحفظ الإجراءات (المطالبة/النقر) فعلياً.",
+      balance_label: "رصيد التطبيق",
+      balance_note: "Lode داخل التطبيق — اطلبها لتحويلها إلى رموز حقيقية في تبويب المحفظة",
+      active_mining: "⛏️ التعدين النشط",
+      rising: "يرتفع +{x} Lode/ث",
+      per_hour: "/س",
+      per_day: "/يوم",
+      per_hour_label: "في الساعة",
+      per_day_label: "في اليوم",
+      levels_btn: "📊 نظام 10 مستوى",
+      cap_warn: "⏸️ تم الوصول إلى حد 8 ساعات — اطلب أولاً ليستمر التعدين.",
+      claim_btn: "💎 اجمع Lode المُعدَّنة",
+      tap_btn: "⛏️ انقر +1",
+      refresh_btn: "🔄 تحديث",
+      energy_line: "⚡ الطاقة: {e}/{m} · تجدد 1/دقيقة",
+      next_level_heading: "🎯 المستوى التالي",
+      next_lvl_name: "المستوى {n} (السرعة {r}{u})",
+      next_remaining: "تحتاج {x} Lode إضافية",
+      max_level: "تم الوصول إلى أقصى مستوى 🎉 (المستوى {n})",
+      max_boost: "أقصى مضاعف {x}",
+      stat_held: "💎 Lode المحتفظ به (الرصيد)",
+      stat_total: "📊 إجمالي المطالبات",
+      stat_today: "📅 التقدير اليوم",
+      progress_to: "{pct} إلى المستوى {n} (تحتاج {x} Lode)",
+      progress_max: "100% — أقصى مستوى (المستوى {n})",
+      paused_status: "⏸️ متوقف — اربط محفظتك لبدء التعدين",
+      running: "يعمل",
+      shop_buy_title: "💎 اشترِ Lode",
+      shop_desc1: "الخطة: شراء تعزيز السرعة والطاقة بـ Lode.",
+      shop_desc2: "يمكن شراء Lode الحقيقي على STON.fi:",
+      shop_buy: "🔗 اشترِ Lode على STON.fi",
+      menu_mission: "📋 المهمة: ادعُ 3 أصدقاء",
+      mission_btn: "🎁 اطلب المهمة: ادعُ 3 أصدقاء (+300 Lode)",
+      mission_ready: "🎁 قابل للمطالبة (3/3 أصدقاء)",
+      mission_wait: "⏳ {n}/3 أصدقاء",
+      channel_mission_heading: "💎 مهمة القناة",
+      channel_mission: "📣 انضم إلى قناة @Lode_gems",
+      channel_mission_reward: "🎁 المكافأة",
+      channel_mission_done: "✅ تمت المطالبة",
+      channel_mission_wait: "⏳ لم تتم المطالبة بعد",
+      channel_join_btn: "📣 انضم إلى @Lode_gems",
+      channel_claim_btn: "✅ تحقق واطلب (+200 💎)",
+      channel_mission_claimed: "✅ تمت المطالبة بالفعل.",
+      support_btn: "💬 الدعم",
+      rules_heading: "📜 قواعد التعدين",
+      rules_text: "18+، لعب عادل، حساب واحد = شخص واحد. التعدين السلبي يعمل تلقائياً — اطلب قبل 8 ساعات حتى يستمر في التراكم. النقر +1 Lode، الطاقة 100، تجدد 1/دقيقة. يعتمد المستوى على Lode المحتفظ به (الرصيد) — 10 مستوى: المستوى 1 يبدأ من 0 Lode (15/س)؛ المستوى 10 يحتاج 15,000 Lode (104.125/س). التعدين السلبي يعمل فقط أثناء اتصال المحفظة — اربط محفظتك لبدء التعدين. السحب يخفض رصيدك — قد ينخفض مستواك. رصيدك في البوت Lode. سحب Lode الحقيقي متاح الآن (الحد الأدنى 7,500 Lode، رسوم 5%). كل طلب يحتاج موافقة المالك قبل الدفع.",
+      rules_modal_text: "18+، لعب عادل، حساب واحد = شخص واحد. التعدين السلبي يعمل تلقائياً — اطلب قبل 8 ساعات حتى يستمر في التراكم. النقر +1 Lode، الطاقة 100، تجدد 1/دقيقة. يعتمد المستوى على Lode المحتفظ به (10 مستوى، المستوى 1 من 0 Lode، 15/س؛ المستوى 10 يحتاج 15,000 Lode، 104.125/س). السحب يخفض رصيدك — قد ينخفض مستواك. رصيدك في البوت Lode. سحب Lode الحقيقي متاح الآن (الحد الأدنى 7,500 Lode، رسوم 5%). كل طلب يحتاج موافقة المالك قبل الدفع.",
+      friends_heading: "👥 الأصدقاء",
+      friends_link_label: "🔗 رابطك:",
+      friends_active: "👥 الأصدقاء النشطون",
+      friends_commission: "💸 إجمالي عمولتك (5%)",
+      friends_new: "🎁 الأصدقاء الجدد",
+      friends_new_bonus: "+100 Lode عند أول مطالبة",
+      friends_copy: "📤 نسخ رابط الإحالة",
+      wallet_heading: "👛 المحفظة",
+      wallet_connect_heading: "🔗 اربط المحفظة",
+      wallet_connect_prompt: "اربط محفظتك لبدء التعدين — التعدين السلبي يعمل فقط أثناء اتصال المحفظة.",
+      connect_wallet_btn: "🔗 اربط المحفظة",
+      disconnect_wallet_btn: "قطع الاتصال",
+      wallet_connected_label: "🔗 المحفظة متصلة",
+      wallet_status_label: "الحالة",
+      wallet_address_label: "العنوان",
+      wallet_not_connected: "غير متصلة",
+      wallet_unavailable: "ربط المحفظة غير متاح الآن — أعد فتح التطبيق وحاول مجدداً.",
+      wallet_balance_label: "💎 رصيد Lode",
+      wallet_withdrawn: "💎 إجمالي المسحوب",
+      wallet_withdraw_label: "💳 سحب Lode الحقيقي",
+      coming_soon: "✅ متاح",
+      withdraw_note: "الحد الأدنى 7,500 Lode · رسوم 5% · تتم المعالجة خلال 1–24 ساعة",
+      wallet_pool: "🔗 عرض Lode على STON.fi",
+      withdraw_title: "💸 سحب Lode",
+      withdraw_amount_label: "مبلغ السحب",
+      withdraw_min_label: "الحد الأدنى 7,500 Lode",
+      withdraw_dest_label: "الوجهة",
+      withdraw_max_chip: "الأقصى",
+      withdraw_need_wallet: "اربط محفظتك أولاً للسحب.",
+      withdraw_fee_label: "الرسوم (5%)",
+      withdraw_net_label: "ستستلم",
+      withdraw_submit: "💸 طلب السحب",
+      withdraw_note3: "كل طلب يحتاج إلى موافقة المالك قبل الدفع — لا توجد مدفوعات تلقائية. تتم المعالجة خلال 1–24 ساعة بعد الموافقة.",
+      wd_pending_line: "⏳ السحب #{id} ({x} Lode) — بانتظار موافقة المالك.",
+      toast_withdraw_sent: "✅ تم إرسال طلب السحب — بانتظار موافقة المالك.",
+      toast_withdraw_min: "الحد الأدنى للسحب 7,500 Lode.",
+      tab_mine: "التعدين",
+      tab_shop: "المتجر",
+      tab_menu: "القائمة",
+      tab_friends: "الأصدقاء",
+      tab_wallet: "المحفظة",
+      audit_title: "🔍 تدقيق التعدين",
+      audit_collected: "تم جمعه",
+      audit_duration: "مدة التعدين",
+      audit_new_balance: "الرصيد الجديد",
+      audit_note: "✔️ تم التسجيل — يبدأ التعدين من 0 بعد المطالبة.",
+      audit_confirm: "✅ اطلب الآن",
+      audit_cancel: "❌ إلغاء",
+      close_btn: "إغلاق",
+      levels_title: "📊 نظام 10 مستوى",
+      levels_status: "حالتك الحالية",
+      status_level: "المستوى",
+      speed_label: "السرعة",
+      boost_label: "التعزيز",
+      daily_label: "الأرباح اليومية",
+      status_label: "الحالة",
+      status_inactive: "🔒 غير نشط (متوقف)",
+      status_active: "✅ نشط",
+      levels_calc: "🧮 حساب المستوى",
+      hold_label: "الاحتفاظ المطلوب",
+      levels_list: "قائمة المستويات",
+      hours: "س",
+      minutes: "د",
+      less_min: "أقل من دقيقة",
+      toast_open_bot: "افتح عبر بوت تيليجرام لحفظه.",
+      toast_send_fail: "فشل الإرسال — حاول مرة أخرى.",
+      toast_nothing: "لا يوجد شيء للمطالبة به بعد.",
+      toast_claimed: "✅ تم الجمع! تحقق من محادثة البوت للتفاصيل.",
+      toast_no_energy: "⚡ نفدت الطاقة — انتظر التجدد (1/دقيقة).",
+      toast_sync: "جارٍ طلب بيانات جديدة — تحقق من محادثة البوت.",
+      toast_need_friends: "تحتاج إلى 3 أصدقاء أولاً.",
+      toast_mission_sent: "🎁 تم إرسال مطالبة المهمة!",
+      toast_ref_copied: "📤 تم نسخ رابط الإحالة."
+    }
+  };
+  var LANG = (function () {
+    var p = (q.get("lang") || "").toLowerCase();
+    if (LANGS.indexOf(p) >= 0) return p;
+    try {
+      var s = localStorage.getItem("vein_lang");
+      if (LANGS.indexOf(s) >= 0) return s;
+    } catch (e) {}
+    return "en";
+  })();
+  function loc() { return LOCALES[LANG] || "en-US"; }
+  function t(key) {
+    var d = I18N[LANG] && I18N[LANG][key];
+    if (d === undefined) d = I18N.en[key];
+    return d === undefined ? key : d;
+  }
+  function applyLang() {
+    document.documentElement.lang = LANG;
+    document.documentElement.dir = LANG === "ar" ? "rtl" : "ltr";
+    document.querySelectorAll("[data-i18n]").forEach(function (elm) {
+      elm.textContent = t(elm.getAttribute("data-i18n"));
+    });
+    var lb = el("btnLang");
+    if (lb) lb.textContent = "🌐 " + LANG.toUpperCase();
+    render();
+  }
+  function setLang(code) {
+    LANG = code;
+    try { localStorage.setItem("vein_lang", code); } catch (e) {}
+    applyLang();
+  }
+
+  // ---------- format angka mengikuti bahasa aktif ----------
+  function fmt4(n) {
+    return n.toLocaleString(loc(), { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+  }
+  function fmtInt(n) {
+    return Math.round(n).toLocaleString(loc());
+  }
+  function fmtDuration(hours) {
+    var h = Math.floor(hours), m = Math.floor((hours - h) * 60);
+    if (h > 0) return h + " " + t("hours") + " " + m + " " + t("minutes");
+    if (m > 0) return m + " " + t("minutes");
+    return t("less_min");
+  }
+
+  // ---------- elemen ----------
+  function el(id) { return document.getElementById(id); }
+  var toastTimer = null;
+  function toast(msg) {
+    var t = el("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2200);
+  }
+
+  // ---------- render ----------
+  function displayedEnergy() {
+    var regen = Math.floor((Date.now() / 1000 - S.energyTs) / 60);
+    return Math.min(S.maxEnergy, S.energy + Math.max(0, regen));
+  }
+  function render() {
+    // pct: 1 bila level maks (nextLevel 0) supaya label & bilah konsisten.
+    var pct = S.nextLevel > 0 ? S.progress : 1;
+    var pctTxt = Math.round(pct * 100) + "%";
+    el("hdrLvl").textContent = "Lvl " + S.level;
+    el("balance").textContent = fmt4(S.balance);
+    el("claimable").textContent = fmt4(S.claimable);
+    el("tickRate").textContent = t("rising").replace("{x}", fmt4(S.rate / 3600));
+    el("barFill").style.width = pctTxt;
+    el("barFill2").style.width = pctTxt;
+    el("progressText").textContent = S.nextLevel > 0
+      ? t("progress_to").replace("{pct}", pctTxt).replace("{n}", S.nextLevel).replace("{x}", fmtInt(S.nextThreshold))
+      : t("progress_max").replace("{n}", S.level);
+    if (S.nextLevel > 0) {
+      var nextRate = lvlRate(S.nextLevel);
+      el("nextLvlName").textContent = t("next_lvl_name").replace("{n}", S.nextLevel).replace("{r}", nextRate.toLocaleString(loc(), { minimumFractionDigits: 2, maximumFractionDigits: 3 })).replace("{u}", t("per_hour"));
+      el("nextRemaining").textContent = t("next_remaining").replace("{x}", fmtInt(Math.max(0, S.nextThreshold - S.balance)));
+    } else {
+      el("nextLvlName").textContent = t("max_level").replace("{n}", S.level);
+      el("nextRemaining").textContent = t("max_boost").replace("{x}", S.boost.toLocaleString(loc(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
+    }
+    el("statHeld").textContent = fmt4(S.balance) + " Lode";
+    el("statTotal").textContent = fmt4(S.totalClaimed) + " Lode";
+    el("statToday").textContent = "~" + fmtInt(S.daily) + " Lode";
+    el("mRate").textContent = S.rate.toLocaleString(loc());
+    el("mDaily").textContent = "~" + fmtInt(S.daily);
+    el("mBoost").textContent = "x" + S.boost.toLocaleString(loc(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    var st = el("miningStatus");
+    if (!S.walletConnected) {
+      el("liveDot").style.display = "none";
+      el("miningStatusText").textContent = t("paused_status");
+      st.style.color = "#38bdf8";
+    } else {
+      el("liveDot").style.display = "";
+      el("miningStatusText").textContent = t("running");
+      st.style.color = "";
+    }
+    el("energyLine").textContent = t("energy_line").replace("{e}", displayedEnergy()).replace("{m}", S.maxEnergy);
+    el("capWarn").style.display = S.accHours >= MAX_HOURS ? "block" : "none";
+    el("btnClaim").disabled = S.claimable < 0.01;
+    el("walletBalance").textContent = fmt4(S.balance);
+    var wdP = el("wdPending");
+    if (S.wdPending > 0) {
+      wdP.style.display = "block";
+      wdP.textContent = t("wd_pending_line").replace("{id}", S.wdPending).replace("{x}", fmt4(S.wdPendingAmount));
+    } else {
+      wdP.style.display = "none";
+    }
+    el("refLink").textContent = S.refLink || ("https://t.me/" + S.bot);
+    el("refCount").textContent = S.referrals;
+    el("refCommission").textContent = fmt4(S.commission) + " Lode";
+    el("missionState").textContent = S.referrals >= 3 ? t("mission_ready") : t("mission_wait").replace("{n}", S.referrals);
+    el("btnMission").disabled = S.referrals < 3;
+    el("channelMissionState").textContent = S.missionChannelDone ? t("channel_mission_done") : t("channel_mission_wait");
+    el("btnClaimChannel").disabled = S.missionChannelDone;
+    renderWallet();
+  }
+
+  // ---------- dompet TON (TON Connect) ----------
+  // Server adalah sumber kebenaran: S.walletConnected dari URL param.
+  // TON Connect di sini hanya mengambil alamat dari dompet user lalu
+  // mengirimnya ke bot lewat sendData (bot yang menyimpan + mengaktifkan
+  // mining). sendData menutup Mini App — konsisten dengan klaim/tap.
+  var tonConnectUI = null;
+  var tcWallet = null;      // alamat dari sesi TON Connect yang pulih
+  var awaitingConnect = false;
+  function shortAddr(a) {
+    a = (a || "").trim();
+    return a.length > 10 ? a.slice(0, 4) + "..." + a.slice(-4) : a;
+  }
+  function renderWallet() {
+    var connected = !!S.walletConnected;
+    el("walletBanner").style.display = connected ? "none" : "block";
+    el("walletChip").style.display = connected ? "block" : "none";
+    el("walletAddrDash").textContent = S.walletShort || shortAddr(S.wallet) || "—";
+    el("walletStatusTab").textContent = connected ? t("wallet_connected_label") : t("wallet_not_connected");
+    el("walletAddrTab").textContent = S.walletShort || shortAddr(S.wallet) || "—";
+    el("btnConnectTab").style.display = connected ? "none" : "block";
+    el("btnDisconnectTab").style.display = connected ? "block" : "none";
+    // Tujuan withdraw = dompet terhubung (read-only); tanpa dompet,
+    // tombol withdraw nonaktif + tampilkan peringatan.
+    el("wdDest").textContent = connected
+      ? (S.walletShort || shortAddr(S.wallet) || "—")
+      : t("wallet_not_connected");
+    el("btnWithdraw").disabled = !connected;
+    el("wdNeedWallet").style.display = connected ? "none" : "block";
+  }
+  function sendWalletAction(action, address) {
+    if (!inTelegram) { toast(t("toast_open_bot")); return; }
+    var payload = { action: action };
+    if (address) payload.address = address;
+    try { tg.sendData(JSON.stringify(payload)); }
+    catch (e) { toast(t("toast_send_fail")); }
+  }
+  function initTonConnect() {
+    if (typeof TonConnectUI === "undefined") return; // CDN gagal — tombol tetap ada, beri toast saat diklik
+    try {
+      tonConnectUI = new TonConnectUI({
+        manifestUrl: "https://yasmeera.github.io/lode-miner-app/tonconnect-manifest.json"
+      });
+      var cur = null;
+      try { cur = tonConnectUI.wallet; } catch (e) {}
+      if (cur && cur.account && cur.account.address) tcWallet = cur.account.address;
+      tonConnectUI.onStatusChange(function (w) {
+        if (w && w.account && w.account.address) {
+          tcWallet = w.account.address;
+          if (awaitingConnect) {
+            awaitingConnect = false;
+            sendWalletAction("connect_wallet", tcWallet);
+          }
+        } else {
+          tcWallet = null;
+        }
+      });
+    } catch (e) { tonConnectUI = null; }
+  }
+  function connectWallet() {
+    if (!tonConnectUI) { toast(t("wallet_unavailable")); return; }
+    if (tcWallet) { sendWalletAction("connect_wallet", tcWallet); return; }
+    awaitingConnect = true;
+    try {
+      var p = tonConnectUI.connectWallet();
+      if (p && p.catch) p.catch(function () { awaitingConnect = false; });
+    } catch (e) { awaitingConnect = false; }
+  }
+  function disconnectWallet() {
+    if (tonConnectUI) { try { tonConnectUI.disconnect(); } catch (e) {} }
+    tcWallet = null;
+    sendWalletAction("disconnect_wallet");
+  }
+  el("btnConnect").addEventListener("click", connectWallet);
+  el("btnConnectTab").addEventListener("click", connectWallet);
+  el("btnDisconnect").addEventListener("click", disconnectWallet);
+  el("btnDisconnectTab").addEventListener("click", disconnectWallet);
+
+  // ---------- live tick (saldo mining naik tiap detik, ala LOOT) ----------
+  setInterval(function () {
+    try {
+      if (S.accHours < MAX_HOURS) {
+        S.claimable += S.rate / 3600;
+        S.accHours += 1 / 3600;
+        if (S.accHours >= MAX_HOURS) { S.accHours = MAX_HOURS; }
+      }
+      render();
+    } catch (e) { /* jangan matikan tick bila satu render gagal */ }
+  }, 1000);
+
+  // ---------- kirim aksi ke bot ----------
+  function sendAction(action) {
+    if (!inTelegram) {
+      toast(t("toast_open_bot"));
+      return false;
+    }
+    try {
+      tg.sendData(JSON.stringify({ action: action }));
+      return true;
+    } catch (e) {
+      toast(t("toast_send_fail"));
+      return false;
+    }
+  }
+  function haptic(kind) {
+    try { if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred(kind || "light"); } catch (e) {}
+  }
+
+  // ---------- ganti bahasa (tombol 🌐 di header, EN -> ID -> RU -> AR) ----------
+  el("btnLang").addEventListener("click", function () {
+    var i = LANGS.indexOf(LANG);
+    setLang(LANGS[(i + 1) % LANGS.length]);
+  });
+
+  // ---------- modal aturan (ikon buku di header) ----------
+  el("btnRules").addEventListener("click", function () {
+    el("rulesModal").classList.add("open");
+  });
+  el("btnRulesClose").addEventListener("click", function () {
+    el("rulesModal").classList.remove("open");
+  });
+
+  // ---------- modal Sistem Level (mengikuti screenshot LOOT) ----------
+  // Angka level (27 Nov 2026) — SAMA dengan server
+  // (config.py LEVELS): [hold, per hari]; per jam = per hari / 24;
+  // boost = kecepatan / 15 (kecepatan L1).
+  var LEVELS = [
+    { hold: 0, daily: 360 },       // L1: 15/jam, x1
+    { hold: 116, daily: 450 },     // L2: 18,75/jam, x1,25
+    { hold: 533, daily: 614 },     // L3: 25,58/jam, x1,71
+    { hold: 1300, daily: 826 },    // L4: 34,42/jam, x2,29
+    { hold: 2477, daily: 1077 },   // L5: 44,875/jam, x2,99
+    { hold: 3300, daily: 1270 },   // L6: 52,92/jam, x3,53
+    { hold: 5000, daily: 1500 },   // L7: 62,5/jam, x4,17
+    { hold: 7499, daily: 1970 },   // L8: 82,08/jam, x5,47
+    { hold: 9900, daily: 2250 },   // L9: 93,75/jam, x6,25
+    { hold: 15000, daily: 2499 }   // L10: 104,125/jam, x6,94
+  ];
+  var LEVEL_MAX = 10;
+  function lvlRow(l) { l = Math.max(1, Math.min(LEVEL_MAX, l)); return LEVELS[l - 1]; }
+  function lvlHold(l) { return lvlRow(l).hold; }
+  function lvlDaily(l) { return lvlRow(l).daily; }
+  function lvlRate(l) { return Math.round(lvlDaily(l) / 24 * 1000) / 1000; }
+  function lvlBoost(l) { return Math.round(lvlRate(l) / 15 * 100) / 100; }
+  function fmtBoost(n) { return "×" + n.toLocaleString(loc(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function fmtRate(n) { return n.toLocaleString(loc(), { minimumFractionDigits: 2, maximumFractionDigits: 3 }) + t("per_hour"); }
+  function renderLevels() {
+    el("myLevel").textContent = "Level " + S.level + "/10";
+    el("myRate").textContent = fmtRate(S.rate);
+    el("myBoost").textContent = fmtBoost(S.boost);
+    el("myDaily").textContent = fmtInt(S.daily) + t("per_day");
+    el("myStatus").textContent = !S.walletConnected ? t("status_inactive") : t("status_active");
+    var cl = Math.max(1, Math.min(10, Math.round(parseFloat(el("calcLevel").value) || 1)));
+    el("calcHold").textContent = fmtInt(lvlHold(cl)) + " Lode";
+    el("calcRate").textContent = fmtRate(lvlRate(cl));
+    el("calcBoost").textContent = fmtBoost(lvlBoost(cl));
+    el("calcDaily").textContent = fmtInt(lvlDaily(cl)) + t("per_day");
+  }
+  // Daftar polos 1–10 (tanpa liga/filter — perintah pengguna 27 Nov 21:03)
+  function renderLvlList() {
+    var html = "";
+    for (var l = 1; l <= LEVEL_MAX; l++) {
+      html += '<div class="lvl-row"><span>Lvl ' + l + '</span><span>' + fmtInt(lvlHold(l)) + ' Lode</span><span>' + fmtRate(lvlRate(l)) + '</span><span>+' + fmtInt(lvlDaily(l)) + t("per_day") + '</span></div>';
+    }
+    el("lvlList").innerHTML = html;
+  }
+  (function initLevelsModal() {
+    el("calcLevel").addEventListener("input", renderLevels);
+    el("btnLevels").addEventListener("click", function () {
+      el("calcLevel").value = S.nextLevel > 0 ? S.nextLevel : 1;
+      renderLevels();
+      renderLvlList();
+      el("levelsModal").classList.add("open");
+    });
+    el("btnLevelsClose").addEventListener("click", function () {
+      el("levelsModal").classList.remove("open");
+    });
+  })();
+
+  // ---------- tab bawah ----------
+  var navBtns = document.querySelectorAll("nav button");
+  navBtns.forEach(function (b) {
+    b.addEventListener("click", function () {
+      navBtns.forEach(function (x) { x.classList.remove("active"); });
+      b.classList.add("active");
+      document.querySelectorAll(".tab").forEach(function (t) { t.classList.remove("active"); });
+      el("tab-" + b.getAttribute("data-tab")).classList.add("active");
+      window.scrollTo(0, 0);
+    });
+  });
+
+  // ---------- klaim 2 langkah ----------
+  el("btnClaim").addEventListener("click", function () {
+    if (S.claimable < 0.01) { toast(t("toast_nothing")); return; }
+    el("auditAmount").textContent = fmt4(S.claimable);
+    el("auditDuration").textContent = fmtDuration(S.accHours);
+    el("auditNewBalance").textContent = fmt4(S.balance + S.claimable);
+    el("claimModal").classList.add("open");
+  });
+  el("btnClaimCancel").addEventListener("click", function () {
+    el("claimModal").classList.remove("open");
+  });
+  el("btnClaimConfirm").addEventListener("click", function () {
+    el("claimModal").classList.remove("open");
+    if (sendAction("claim")) {
+      S.balance += S.claimable;
+      S.totalClaimed += S.claimable;
+      S.claimable = 0;
+      S.accHours = 0;
+      render();
+      toast(t("toast_claimed"));
+      setTimeout(function () { try { tg.close(); } catch (e) {} }, 1200);
+    }
+  });
+
+  // ---------- tap (optimistis lokal; server yang berwenang — lihat README) ----------
+  el("btnTap").addEventListener("click", function () {
+    var now = Date.now();
+    if (now - lastTapAt < 1000) return;
+    lastTapAt = now;
+    if (displayedEnergy() <= 0) { toast(t("toast_no_energy")); return; }
+    haptic("light");
+    S.energy = displayedEnergy() - 1;
+    S.energyTs = Math.floor(Date.now() / 1000);
+    S.balance += 1;
+    S.totalClaimed += 1;
+    render();
+    sendAction("tap");
+  });
+
+  // ---------- refresh: minta state baru lewat bot ----------
+  el("btnRefresh").addEventListener("click", function () {
+    if (sendAction("sync")) toast(t("toast_sync"));
+  });
+
+  // ---------- misi ----------
+  el("btnMission").addEventListener("click", function () {
+    if (S.referrals < 3) { toast(t("toast_need_friends")); return; }
+    if (sendAction("mission_invite3")) {
+      toast(t("toast_mission_sent"));
+      setTimeout(function () { try { tg.close(); } catch (e) {} }, 1200);
+    }
+  });
+
+  // ---------- misi channel + support ----------
+  el("btnJoinChannel").addEventListener("click", function () { openLink(S.missionChannelUrl); });
+  el("btnClaimChannel").addEventListener("click", function () {
+    if (S.missionChannelDone) { toast(t("channel_mission_claimed")); return; }
+    if (sendAction("mission_joinchannel")) {
+      toast(t("toast_mission_sent"));
+      setTimeout(function () { try { tg.close(); } catch (e) {} }, 1200);
+    }
+  });
+  el("btnSupport").addEventListener("click", function () { openLink(S.supportUrl); });
+
+  // ---------- withdraw (form di tab Wallet, gaya LOOT) ----------
+  // Kirim {action:"withdraw", amount} ke bot. Alamat tujuan TIDAK
+  // dikirim — bot memakai dompet TON yang terhubung (wallet_address
+  // di DB). Bot memvalidasi ulang (min 7.500, saldo, dompet
+  // terhubung) lalu mencatat sebagai PENDING — payout HANYA setelah
+  // owner approve (/approve atau tombol di notifikasi owner).
+  // Tidak ada pengurangan saldo di sini.
+  function wdRefreshQuote() {
+    var amt = parseFloat(el("wdAmount").value) || 0;
+    var fee = Math.round(amt * 0.05 * 10000) / 10000;
+    el("wdFee").textContent = fmt4(fee) + " Lode";
+    el("wdNet").textContent = fmt4(Math.max(0, amt - fee)) + " Lode";
+  }
+  function wdSyncChips() {
+    var amt = parseFloat(el("wdAmount").value) || 0;
+    document.querySelectorAll(".wd-chip").forEach(function (chip) {
+      var v = chip.dataset.amount;
+      chip.classList.toggle("selected", v !== "max" && amt === parseFloat(v));
+    });
+  }
+  document.querySelectorAll(".wd-chip").forEach(function (chip) {
+    chip.addEventListener("click", function () {
+      var v = chip.dataset.amount;
+      if (v === "max") {
+        el("wdAmount").value = String(Math.floor(S.balance * 10000) / 10000);
+      } else {
+        el("wdAmount").value = v;
+      }
+      document.querySelectorAll(".wd-chip").forEach(function (c) {
+        c.classList.toggle("selected", c === chip);
+      });
+      wdRefreshQuote();
+    });
+  });
+  el("wdAmount").addEventListener("input", function () {
+    wdRefreshQuote();
+    wdSyncChips();
+  });
+  el("btnWithdraw").addEventListener("click", function () {
+    if (!S.walletConnected) { toast(t("withdraw_need_wallet")); return; }
+    var amt = parseFloat(el("wdAmount").value) || 0;
+    if (amt < 7500) { toast(t("toast_withdraw_min")); return; }
+    if (!inTelegram) { toast(t("toast_open_bot")); return; }
+    try {
+      tg.sendData(JSON.stringify({ action: "withdraw", amount: amt }));
+      toast(t("toast_withdraw_sent"));
+      setTimeout(function () { try { tg.close(); } catch (e) {} }, 1200);
+    } catch (e) {
+      toast(t("toast_send_fail"));
+    }
+  });
+  wdRefreshQuote();
+
+  // ---------- referral & link luar ----------
+  el("btnCopyRef").addEventListener("click", function () {
+    var link = S.refLink || ("https://t.me/" + S.bot);
+    function done() { toast(t("toast_ref_copied")); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(link).then(done, function () { toast(link); });
+    } else {
+      toast(link);
+    }
+  });
+  function openLink(url) {
+    if (tg && tg.openLink) { try { tg.openLink(url); return; } catch (e) {} }
+    window.open(url, "_blank");
+  }
+  el("btnBuyStonfi").addEventListener("click", function () { openLink(S.swapUrl); });
+  el("btnPoolStonfi").addEventListener("click", function () { openLink(S.poolUrl); });
+
+  // ---------- init Telegram ----------
+  if (tg) {
+    try {
+      tg.ready();
+      tg.expand();
+      tg.setHeaderColor("#0b0e11");
+      tg.setBackgroundColor("#0b0e11");
+    } catch (e) {}
+  } else {
+    el("demo").style.display = "block";
+  }
+  initTonConnect();
+  applyLang();
+})();
+</script>
+</body>
+</html>
