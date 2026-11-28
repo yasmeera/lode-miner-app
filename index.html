@@ -1153,7 +1153,6 @@
       S.accHours = 0;
       render();
       toast(t("toast_claimed"));
-      setTimeout(function () { try { tg.close(); } catch (e) {} }, 1200);
     }
   });
 
@@ -1164,7 +1163,6 @@
     if (S.referrals < 3) { toast(t("toast_need_friends")); return; }
     if (sendAction("mission_invite3")) {
       toast(t("toast_mission_sent"));
-      setTimeout(function () { try { tg.close(); } catch (e) {} }, 1200);
     }
   });
 
@@ -1174,7 +1172,6 @@
     if (S.missionChannelDone) { toast(t("channel_mission_claimed")); return; }
     if (sendAction("mission_joinchannel")) {
       toast(t("toast_mission_sent"));
-      setTimeout(function () { try { tg.close(); } catch (e) {} }, 1200);
     }
   });
   el("btnSupport").addEventListener("click", function () { openLink(S.supportUrl); });
@@ -1225,7 +1222,6 @@
     try {
       tg.sendData(JSON.stringify({ action: "withdraw", amount: amt }));
       toast(t("toast_withdraw_sent"));
-      setTimeout(function () { try { tg.close(); } catch (e) {} }, 1200);
     } catch (e) {
       toast(t("toast_send_fail"));
     }
