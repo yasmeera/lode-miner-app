@@ -52,7 +52,6 @@
   .btn:disabled { opacity: .45; cursor: default; }
   .btn-row { display: flex; gap: 8px; }
   .btn-row .btn { flex: 1; }
-  .energy { text-align: center; font-size: 13px; color: #c8d0d8; margin-bottom: 12px; }
   .cap-warn { display: none; text-align: center; color: #38bdf8; font-size: 13px; font-weight: 700; margin-bottom: 10px; }
   nav { position: fixed; left: 0; right: 0; bottom: 0; background: #10141a; border-top: 1px solid #232a31; display: flex; max-width: 480px; margin: 0 auto; }
   nav button { flex: 1; background: none; border: none; color: #9aa5b1; font-size: 11px; padding: 10px 0 12px; cursor: pointer; }
@@ -98,7 +97,7 @@
 </style>
 </head>
 <body>
-<div class="demo" id="demo" data-i18n="demo_banner">⚠️ Preview outside Telegram — open via the button in the @LodeGems_bot bot so actions (claim/tap) are actually saved.</div>
+<div class="demo" id="demo" data-i18n="demo_banner">⚠️ Preview outside Telegram — open via the button in the @LodeGems_bot bot so actions (claim) are actually saved.</div>
 
 <header>
   <div class="brand"><img class="brand-logo" src="https://raw.githubusercontent.com/yasmeera/lode-gems/main/lode-logo-final-256.png" alt="Lode" onerror="this.style.display='none'"> Lode Miner <span class="badge">OFFICIAL</span></div>
@@ -149,11 +148,6 @@
 
   <div class="cap-warn" id="capWarn" data-i18n="cap_warn">⏸️ 8-hour cap reached — claim first so mining runs again.</div>
   <button class="btn btn-diamond" id="btnClaim" data-i18n="claim_btn">💎 Collect Mined Lode</button>
-  <div class="btn-row">
-    <button class="btn btn-green" id="btnTap" data-i18n="tap_btn">⛏️ Tap +1</button>
-    <button class="btn btn-dark" id="btnRefresh" data-i18n="refresh_btn">🔄 Refresh</button>
-  </div>
-  <div class="energy" id="energyLine">⚡ Energy: 100/100 · regen 1/min</div>
 
   <div class="card">
     <h2 data-i18n="next_level_heading">🎯 Next Level</h2>
@@ -192,7 +186,7 @@
   <button class="btn btn-diamond" id="btnClaimChannel" data-i18n="channel_claim_btn">✅ Check &amp; Claim (+200 💎)</button>
   <div class="card">
     <h2 data-i18n="rules_heading">📜 Mining Rules</h2>
-    <p class="small" data-i18n="rules_text">18+, fair play, 1 account = 1 person. Passive mining runs by itself — claim before 8 hours so it keeps accumulating. Tap +1 Lode, energy 100, regen 1/min. Level comes from Lode held (balance) — 10 levels: Lvl 1 starts at 0 Lode held (15/hr); Lvl 10 needs 15,000 Lode (104.125/hr). Passive mining runs only while your wallet is connected — connect your wallet to start mining. Withdrawing lowers your balance — your level can drop. Your balance in the bot is Lode. Real Lode withdrawals are available now (min 7,500 Lode, 5% fee). Every request needs owner approval before payout.</p>
+    <p class="small" data-i18n="rules_text">18+, fair play, 1 account = 1 person. Passive mining runs by itself — claim before 8 hours so it keeps accumulating. Level comes from Lode held (balance) — 10 levels: Lvl 1 starts at 0 Lode held (15/hr); Lvl 10 needs 15,000 Lode (104.125/hr). Passive mining runs only while your wallet is connected — connect your wallet to start mining. Withdrawing lowers your balance — your level can drop. Your balance in the bot is Lode. Real Lode withdrawals are available now (min 7,500 Lode, 5% fee). Every request needs owner approval before payout.</p>
   </div>
 </section>
 
@@ -280,7 +274,7 @@
 <div class="modal" id="rulesModal">
   <div class="sheet">
     <h3 data-i18n="rules_heading">📜 Mining Rules</h3>
-    <p class="small" data-i18n="rules_modal_text">18+, fair play, 1 account = 1 person. Passive mining runs by itself — claim before 8 hours so it keeps accumulating. Tap +1 Lode, energy 100, regen 1/min. Level comes from Lode held (10 levels, Lvl 1 from 0 Lode, 15/hr; Lvl 10 needs 15,000 Lode, 104.125/hr). Withdrawing lowers your balance — your level can drop. Your balance in the bot is Lode. Real Lode withdrawals are available now (min 7,500 Lode, 5% fee). Every request needs owner approval before payout.</p>
+    <p class="small" data-i18n="rules_modal_text">18+, fair play, 1 account = 1 person. Passive mining runs by itself — claim before 8 hours so it keeps accumulating. Level comes from Lode held (10 levels, Lvl 1 from 0 Lode, 15/hr; Lvl 10 needs 15,000 Lode, 104.125/hr). Withdrawing lowers your balance — your level can drop. Your balance in the bot is Lode. Real Lode withdrawals are available now (min 7,500 Lode, 5% fee). Every request needs owner approval before payout.</p>
     <button class="btn btn-dark" id="btnRulesClose" style="margin-top:12px" data-i18n="close_btn">Close</button>
   </div>
 </div>
@@ -338,9 +332,6 @@
     walletConnected: q.get("wallet_connected") === "1",
     wallet: str("wallet", ""),
     walletShort: str("wallet_short", ""),
-    energy: Math.round(num("energy", 100)),
-    maxEnergy: Math.round(num("max_energy", 100)),
-    energyTs: Math.round(num("energy_ts", Date.now() / 1000)),
     accHours: Math.min(MAX_HOURS, Math.max(0, num("acc_hours", 0))),
     totalClaimed: num("total_claimed", 0),
     referrals: Math.round(num("referrals", 0)),
@@ -357,7 +348,6 @@
     missionChannelReward: num("mission_channel_reward", 200),
     supportUrl: str("support_url", "https://t.me/LodeGems_Support")
   };
-  var lastTapAt = 0;
   // ---------- bahasa (EN default, ID/RU/AR) ----------
   // Pilihan: param URL ?lang= -> localStorage "vein_lang" -> "en".
   // Arab memakai layout RTL (dir="rtl" pada <html>).
@@ -365,7 +355,7 @@
   var LOCALES = { en: "en-US", id: "id-ID", ru: "ru-RU", ar: "ar-u-nu-latn" };
   var I18N = {
     en: {
-      demo_banner: "⚠️ Preview outside Telegram — open via the button in the @LodeGems_bot bot so actions (claim/tap) are actually saved.",
+      demo_banner: "⚠️ Preview outside Telegram — open via the button in the @LodeGems_bot bot so actions (claim) are actually saved.",
       balance_label: "App Balance",
       balance_note: "in-app Lode — claim to turn into real tokens in the Wallet tab",
       active_mining: "⛏️ Active Mining",
@@ -377,9 +367,6 @@
       levels_btn: "📊 10-Level System",
       cap_warn: "⏸️ 8-hour cap reached — claim first so mining runs again.",
       claim_btn: "💎 Collect Mined Lode",
-      tap_btn: "⛏️ Tap +1",
-      refresh_btn: "🔄 Refresh",
-      energy_line: "⚡ Energy: {e}/{m} · regen 1/min",
       next_level_heading: "🎯 Next Level",
       next_lvl_name: "Lvl {n} (rate {r}{u})",
       next_remaining: "need {x} more Lode held",
@@ -393,7 +380,7 @@
       paused_status: "⏸️ Paused — connect your wallet to start mining",
       running: "Running",
       shop_buy_title: "💎 Buy Lode",
-      shop_desc1: "Plan: buy Rate Boost & Energy with Lode.",
+      shop_desc1: "Plan: buy Rate Boost with Lode.",
       shop_desc2: "Real Lode can be bought on STON.fi:",
       shop_buy: "🔗 Buy Lode on STON.fi",
       menu_mission: "📋 Mission: Invite 3 friends",
@@ -410,8 +397,8 @@
       channel_mission_claimed: "✅ Already claimed.",
       support_btn: "💬 Support",
       rules_heading: "📜 Mining Rules",
-      rules_text: "18+, fair play, 1 account = 1 person. Passive mining runs by itself — claim before 8 hours so it keeps accumulating. Tap +1 Lode, energy 100, regen 1/min. Level comes from Lode held (balance) — 10 levels: Lvl 1 starts at 0 Lode held (15/hr); Lvl 10 needs 15,000 Lode (104.125/hr). Passive mining runs only while your wallet is connected — connect your wallet to start mining. Withdrawing lowers your balance — your level can drop. Your balance in the bot is Lode. Real Lode withdrawals are available now (min 7,500 Lode, 5% fee). Every request needs owner approval before payout.",
-      rules_modal_text: "18+, fair play, 1 account = 1 person. Passive mining runs by itself — claim before 8 hours so it keeps accumulating. Tap +1 Lode, energy 100, regen 1/min. Level comes from Lode held (10 levels, Lvl 1 from 0 Lode, 15/hr; Lvl 10 needs 15,000 Lode, 104.125/hr). Withdrawing lowers your balance — your level can drop. Your balance in the bot is Lode. Real Lode withdrawals are available now (min 7,500 Lode, 5% fee). Every request needs owner approval before payout.",
+      rules_text: "18+, fair play, 1 account = 1 person. Passive mining runs by itself — claim before 8 hours so it keeps accumulating. Level comes from Lode held (balance) — 10 levels: Lvl 1 starts at 0 Lode held (15/hr); Lvl 10 needs 15,000 Lode (104.125/hr). Passive mining runs only while your wallet is connected — connect your wallet to start mining. Withdrawing lowers your balance — your level can drop. Your balance in the bot is Lode. Real Lode withdrawals are available now (min 7,500 Lode, 5% fee). Every request needs owner approval before payout.",
+      rules_modal_text: "18+, fair play, 1 account = 1 person. Passive mining runs by itself — claim before 8 hours so it keeps accumulating. Level comes from Lode held (10 levels, Lvl 1 from 0 Lode, 15/hr; Lvl 10 needs 15,000 Lode, 104.125/hr). Withdrawing lowers your balance — your level can drop. Your balance in the bot is Lode. Real Lode withdrawals are available now (min 7,500 Lode, 5% fee). Every request needs owner approval before payout.",
       friends_heading: "👥 Friends",
       friends_link_label: "🔗 Your link:",
       friends_active: "👥 Active friends",
@@ -480,14 +467,12 @@
       toast_send_fail: "Failed to send — try again.",
       toast_nothing: "Nothing to claim yet.",
       toast_claimed: "✅ Collected! Check the bot chat for details.",
-      toast_no_energy: "⚡ Out of energy — wait for regen (1/min).",
-      toast_sync: "Requesting fresh data — check the bot chat.",
       toast_need_friends: "You need 3 friends first.",
       toast_mission_sent: "🎁 Mission claim sent!",
       toast_ref_copied: "📤 Referral link copied."
     },
     id: {
-      demo_banner: "⚠️ Pratinjau di luar Telegram — buka lewat tombol di bot @LodeGems_bot supaya aksi (klaim/tap) benar-benar tersimpan.",
+      demo_banner: "⚠️ Pratinjau di luar Telegram — buka lewat tombol di bot @LodeGems_bot supaya aksi (klaim) benar-benar tersimpan.",
       balance_label: "Saldo Aplikasi",
       balance_note: "Lode in-app — klaim jadi token asli di menu Wallet",
       active_mining: "⛏️ Mining Aktif",
@@ -499,9 +484,6 @@
       levels_btn: "📊 Sistem 10 Level",
       cap_warn: "⏸️ Cap 8 jam tercapai — klaim dulu biar mining jalan lagi.",
       claim_btn: "💎 Klaim Lode Hasil Mining",
-      tap_btn: "⛏️ Nambang +1",
-      refresh_btn: "🔄 Refresh",
-      energy_line: "⚡ Energi: {e}/{m} · pulih 1/menit",
       next_level_heading: "🎯 Level Berikutnya",
       next_lvl_name: "Lvl {n} (rate {r}{u})",
       next_remaining: "butuh {x} Lode ditahan lagi",
@@ -532,8 +514,8 @@
       channel_mission_claimed: "✅ Sudah diklaim.",
       support_btn: "💬 Support",
       rules_heading: "📜 Aturan Mining",
-      rules_text: "18+, fair play, 1 akun = 1 orang. Mining pasif berjalan sendiri — klaim sebelum 8 jam biar tidak berhenti bertambah. Tap +1 Lode, energi 100, pulih 1/menit. Level dari Lode yang ditahan (saldo) — 10 level: Lvl 1 mulai dari 0 Lode ditahan (15/jam); Lvl 10 butuh 15.000 Lode (104,125/jam). Mining pasif hanya jalan saat dompet terhubung — hubungkan dompet untuk mulai mining. Withdraw menurunkan saldo — level bisa turun. Saldo di bot adalah Lode. Withdraw Lode asli sudah tersedia (min 7.500 Lode, fee 5%). Setiap permintaan butuh approve owner sebelum dibayar.",
-      rules_modal_text: "18+, fair play, 1 akun = 1 orang. Mining pasif berjalan sendiri — klaim sebelum 8 jam biar tidak berhenti bertambah. Tap +1 Lode, energi 100, pulih 1/menit. Level dari Lode yang ditahan (10 level, Lvl 1 dari 0 Lode, 15/jam; Lvl 10 butuh 15.000 Lode, 104,125/jam). Withdraw menurunkan saldo — level bisa turun. Saldo di bot adalah Lode. Withdraw Lode asli sudah tersedia (min 7.500 Lode, fee 5%). Setiap permintaan butuh approve owner sebelum dibayar.",
+      rules_text: "18+, fair play, 1 akun = 1 orang. Mining pasif berjalan sendiri — klaim sebelum 8 jam biar tidak berhenti bertambah. Level dari Lode yang ditahan (saldo) — 10 level: Lvl 1 mulai dari 0 Lode ditahan (15/jam); Lvl 10 butuh 15.000 Lode (104,125/jam). Mining pasif hanya jalan saat dompet terhubung — hubungkan dompet untuk mulai mining. Withdraw menurunkan saldo — level bisa turun. Saldo di bot adalah Lode. Withdraw Lode asli sudah tersedia (min 7.500 Lode, fee 5%). Setiap permintaan butuh approve owner sebelum dibayar.",
+      rules_modal_text: "18+, fair play, 1 akun = 1 orang. Mining pasif berjalan sendiri — klaim sebelum 8 jam biar tidak berhenti bertambah. Level dari Lode yang ditahan (10 level, Lvl 1 dari 0 Lode, 15/jam; Lvl 10 butuh 15.000 Lode, 104,125/jam). Withdraw menurunkan saldo — level bisa turun. Saldo di bot adalah Lode. Withdraw Lode asli sudah tersedia (min 7.500 Lode, fee 5%). Setiap permintaan butuh approve owner sebelum dibayar.",
       friends_heading: "👥 Teman",
       friends_link_label: "🔗 Link kamu:",
       friends_active: "👥 Teman aktif",
@@ -602,8 +584,6 @@
       toast_send_fail: "Gagal mengirim — coba lagi.",
       toast_nothing: "Belum ada yang bisa diklaim.",
       toast_claimed: "✅ Terkumpul! Cek chat bot untuk rinciannya.",
-      toast_no_energy: "⚡ Energi habis — tunggu pulih 1/menit.",
-      toast_sync: "Meminta data terbaru — cek chat bot.",
       toast_need_friends: "Butuh 3 teman dulu.",
       toast_mission_sent: "🎁 Klaim misi terkirim!",
       toast_ref_copied: "📤 Link referral disalin."
@@ -621,9 +601,6 @@
       levels_btn: "📊 Система 10 уровней",
       cap_warn: "⏸️ Достигнут лимит 8 часов — сначала заберите, чтобы майнинг продолжился.",
       claim_btn: "💎 Забрать добытые Lode",
-      tap_btn: "⛏️ Тап +1",
-      refresh_btn: "🔄 Обновить",
-      energy_line: "⚡ Энергия: {e}/{m} · +1/мин",
       next_level_heading: "🎯 Следующий уровень",
       next_lvl_name: "Ур. {n} (скорость {r}{u})",
       next_remaining: "нужно ещё {x} Lode",
@@ -724,8 +701,6 @@
       toast_send_fail: "Не удалось отправить — попробуйте снова.",
       toast_nothing: "Пока нечего забирать.",
       toast_claimed: "✅ Получено! Подробности — в чате бота.",
-      toast_no_energy: "⚡ Нет энергии — подождите восстановления (1/мин).",
-      toast_sync: "Запрашиваю свежие данные — проверьте чат бота.",
       toast_need_friends: "Сначала нужны 3 друга.",
       toast_mission_sent: "🎁 Клейм задания отправлен!",
       toast_ref_copied: "📤 Реферальная ссылка скопирована."
@@ -743,9 +718,6 @@
       levels_btn: "📊 نظام 10 مستوى",
       cap_warn: "⏸️ تم الوصول إلى حد 8 ساعات — اطلب أولاً ليستمر التعدين.",
       claim_btn: "💎 اجمع Lode المُعدَّنة",
-      tap_btn: "⛏️ انقر +1",
-      refresh_btn: "🔄 تحديث",
-      energy_line: "⚡ الطاقة: {e}/{m} · تجدد 1/دقيقة",
       next_level_heading: "🎯 المستوى التالي",
       next_lvl_name: "المستوى {n} (السرعة {r}{u})",
       next_remaining: "تحتاج {x} Lode إضافية",
@@ -846,8 +818,6 @@
       toast_send_fail: "فشل الإرسال — حاول مرة أخرى.",
       toast_nothing: "لا يوجد شيء للمطالبة به بعد.",
       toast_claimed: "✅ تم الجمع! تحقق من محادثة البوت للتفاصيل.",
-      toast_no_energy: "⚡ نفدت الطاقة — انتظر التجدد (1/دقيقة).",
-      toast_sync: "جارٍ طلب بيانات جديدة — تحقق من محادثة البوت.",
       toast_need_friends: "تحتاج إلى 3 أصدقاء أولاً.",
       toast_mission_sent: "🎁 تم إرسال مطالبة المهمة!",
       toast_ref_copied: "📤 تم نسخ رابط الإحالة."
@@ -910,10 +880,6 @@
   }
 
   // ---------- render ----------
-  function displayedEnergy() {
-    var regen = Math.floor((Date.now() / 1000 - S.energyTs) / 60);
-    return Math.min(S.maxEnergy, S.energy + Math.max(0, regen));
-  }
   function render() {
     // pct: 1 bila level maks (nextLevel 0) supaya label & bilah konsisten.
     var pct = S.nextLevel > 0 ? S.progress : 1;
@@ -951,7 +917,6 @@
       el("miningStatusText").textContent = t("running");
       st.style.color = "";
     }
-    el("energyLine").textContent = t("energy_line").replace("{e}", displayedEnergy()).replace("{m}", S.maxEnergy);
     el("capWarn").style.display = S.accHours >= MAX_HOURS ? "block" : "none";
     el("btnClaim").disabled = S.claimable < 0.01;
     el("walletBalance").textContent = fmt4(S.balance);
@@ -1192,25 +1157,7 @@
     }
   });
 
-  // ---------- tap (optimistis lokal; server yang berwenang — lihat README) ----------
-  el("btnTap").addEventListener("click", function () {
-    var now = Date.now();
-    if (now - lastTapAt < 1000) return;
-    lastTapAt = now;
-    if (displayedEnergy() <= 0) { toast(t("toast_no_energy")); return; }
-    haptic("light");
-    S.energy = displayedEnergy() - 1;
-    S.energyTs = Math.floor(Date.now() / 1000);
-    S.balance += 1;
-    S.totalClaimed += 1;
-    render();
-    sendAction("tap");
-  });
 
-  // ---------- refresh: minta state baru lewat bot ----------
-  el("btnRefresh").addEventListener("click", function () {
-    if (sendAction("sync")) toast(t("toast_sync"));
-  });
 
   // ---------- misi ----------
   el("btnMission").addEventListener("click", function () {
