@@ -186,7 +186,7 @@
   <button class="btn btn-diamond" id="btnClaimChannel" data-i18n="channel_claim_btn">✅ Check &amp; Claim (+200 💎)</button>
   <div class="card">
     <h2 data-i18n="rules_heading">📜 Mining Rules</h2>
-    <p class="small" data-i18n="rules_text">18+, fair play, 1 account = 1 person. Passive mining runs by itself — claim before 8 hours so it keeps accumulating. Level comes from Lode held (balance) — 10 levels: Lvl 1 starts at 0 Lode held (15/hr); Lvl 10 needs 15,000 Lode (104.125/hr). Passive mining runs only while your wallet is connected — connect your wallet to start mining. Withdrawing lowers your balance — your level can drop. Your balance in the bot is Lode. Real Lode withdrawals are available now (min 7,500 Lode, 5% fee). Every request needs owner approval before payout.</p>
+    <p class="small" data-i18n="rules_text">18+, fair play, 1 account = 1 person. Passive mining runs by itself — claim before 8 hours so it keeps accumulating. Level comes from Lode held in your TON wallet (not the mined point balance) — 10 levels: Lvl 1 starts at 0 Lode held (15/hr); Lvl 10 needs 15,000 Lode (104.125/hr). Passive mining runs only while your wallet is connected — connect your wallet to start mining. Withdrawing lowers your balance — your level can drop. Your balance in the bot is Lode. Real Lode withdrawals are available now (min 7,500 Lode, 5% fee). Every request needs owner approval before payout.</p>
   </div>
 </section>
 
@@ -274,7 +274,7 @@
 <div class="modal" id="rulesModal">
   <div class="sheet">
     <h3 data-i18n="rules_heading">📜 Mining Rules</h3>
-    <p class="small" data-i18n="rules_modal_text">18+, fair play, 1 account = 1 person. Passive mining runs by itself — claim before 8 hours so it keeps accumulating. Level comes from Lode held (10 levels, Lvl 1 from 0 Lode, 15/hr; Lvl 10 needs 15,000 Lode, 104.125/hr). Withdrawing lowers your balance — your level can drop. Your balance in the bot is Lode. Real Lode withdrawals are available now (min 7,500 Lode, 5% fee). Every request needs owner approval before payout.</p>
+    <p class="small" data-i18n="rules_modal_text">18+, fair play, 1 account = 1 person. Passive mining runs by itself — claim before 8 hours so it keeps accumulating. Level comes from Lode held in your TON wallet (10 levels, Lvl 1 from 0 Lode, 15/hr; Lvl 10 needs 15,000 Lode, 104.125/hr). Withdrawing lowers your balance — your level can drop. Your balance in the bot is Lode. Real Lode withdrawals are available now (min 7,500 Lode, 5% fee). Every request needs owner approval before payout.</p>
     <button class="btn btn-dark" id="btnRulesClose" style="margin-top:12px" data-i18n="close_btn">Close</button>
   </div>
 </div>
@@ -286,6 +286,7 @@
     <div class="card" style="margin-bottom:10px">
       <h2 data-i18n="levels_status">Your Current Status</h2>
       <div class="row"><span data-i18n="status_level">Level</span><b id="myLevel">Level 1/10</b></div>
+      <div class="row"><span data-i18n="wallet_held_label">Held in wallet</span><b id="myWalletLode">0 Lode</b></div>
       <div class="row"><span data-i18n="speed_label">Speed</span><b id="myRate">0.00/hr</b></div>
       <div class="row"><span data-i18n="boost_label">Boost</span><b id="myBoost">×0.00</b></div>
       <div class="row"><span data-i18n="daily_label">Daily earnings</span><b id="myDaily">0/day</b></div>
@@ -321,6 +322,7 @@
   var MAX_HOURS = 8;
   var S = {
     balance: num("balance", 0),
+    walletLode: num("wallet_lode", 0),
     claimable: num("claimable", 0),
     rate: num("rate", 0),
     daily: num("daily", 0),
@@ -397,8 +399,8 @@
       channel_mission_claimed: "✅ Already claimed.",
       support_btn: "💬 Support",
       rules_heading: "📜 Mining Rules",
-      rules_text: "18+, fair play, 1 account = 1 person. Passive mining runs by itself — claim before 8 hours so it keeps accumulating. Level comes from Lode held (balance) — 10 levels: Lvl 1 starts at 0 Lode held (15/hr); Lvl 10 needs 15,000 Lode (104.125/hr). Passive mining runs only while your wallet is connected — connect your wallet to start mining. Withdrawing lowers your balance — your level can drop. Your balance in the bot is Lode. Real Lode withdrawals are available now (min 7,500 Lode, 5% fee). Every request needs owner approval before payout.",
-      rules_modal_text: "18+, fair play, 1 account = 1 person. Passive mining runs by itself — claim before 8 hours so it keeps accumulating. Level comes from Lode held (10 levels, Lvl 1 from 0 Lode, 15/hr; Lvl 10 needs 15,000 Lode, 104.125/hr). Withdrawing lowers your balance — your level can drop. Your balance in the bot is Lode. Real Lode withdrawals are available now (min 7,500 Lode, 5% fee). Every request needs owner approval before payout.",
+      rules_text: "18+, fair play, 1 account = 1 person. Passive mining runs by itself — claim before 8 hours so it keeps accumulating. Level comes from Lode held in your TON wallet (not the mined point balance) — 10 levels: Lvl 1 starts at 0 Lode held (15/hr); Lvl 10 needs 15,000 Lode (104.125/hr). Passive mining runs only while your wallet is connected — connect your wallet to start mining. Withdrawing lowers your balance — your level can drop. Your balance in the bot is Lode. Real Lode withdrawals are available now (min 7,500 Lode, 5% fee). Every request needs owner approval before payout.",
+      rules_modal_text: "18+, fair play, 1 account = 1 person. Passive mining runs by itself — claim before 8 hours so it keeps accumulating. Level comes from Lode held in your TON wallet (10 levels, Lvl 1 from 0 Lode, 15/hr; Lvl 10 needs 15,000 Lode, 104.125/hr). Withdrawing lowers your balance — your level can drop. Your balance in the bot is Lode. Real Lode withdrawals are available now (min 7,500 Lode, 5% fee). Every request needs owner approval before payout.",
       friends_heading: "👥 Friends",
       friends_link_label: "🔗 Your link:",
       friends_active: "👥 Active friends",
@@ -451,6 +453,7 @@
       levels_title: "📊 10-Level System",
       levels_status: "Your Current Status",
       status_level: "Level",
+      wallet_held_label: "Held in wallet",
       speed_label: "Speed",
       boost_label: "Boost",
       daily_label: "Daily earnings",
@@ -568,6 +571,7 @@
       levels_title: "📊 Sistem 10 Level",
       levels_status: "Status Anda Saat Ini",
       status_level: "Level",
+      wallet_held_label: "Ditahan di dompet",
       speed_label: "Kecepatan",
       boost_label: "Boost",
       daily_label: "Pendapatan harian",
@@ -685,6 +689,7 @@
       levels_title: "📊 Система 10 уровней",
       levels_status: "Ваш текущий статус",
       status_level: "Уровень",
+      wallet_held_label: "Держится в кошельке",
       speed_label: "Скорость",
       boost_label: "Буст",
       daily_label: "Дневной доход",
@@ -802,6 +807,7 @@
       levels_title: "📊 نظام 10 مستوى",
       levels_status: "حالتك الحالية",
       status_level: "المستوى",
+      wallet_held_label: "محفوظ في المحفظة",
       speed_label: "السرعة",
       boost_label: "التعزيز",
       daily_label: "الأرباح اليومية",
@@ -1086,39 +1092,12 @@
   function lvlDaily(l) { return lvlRow(l).daily; }
   function lvlRate(l) { return Math.round(lvlDaily(l) / 24 * 1000) / 1000; }
   function lvlBoost(l) { return Math.round(lvlRate(l) / 15 * 100) / 100; }
-  // Level dari saldo yang DITAHAN (sama seperti server mining.level_for).
-  // Dipanggil setiap saldo berubah supaya level/rate/boost/progress
-  // langsung naik di tempat — sebelumnya level hanya dari URL state
-  // dan tidak pernah dihitung ulang sesudah klaim (28 Nov 2026).
-  function levelForBalance(held) {
-    var level = 1;
-    for (var i = 0; i < LEVELS.length; i++) {
-      if (held >= LEVELS[i].hold) level = i + 1; else break;
-    }
-    return level;
-  }
-  function recalcLevel() {
-    var level = levelForBalance(S.balance);
-    S.level = level;
-    S.rate = lvlRate(level);
-    S.daily = lvlDaily(level);
-    S.boost = lvlBoost(level);
-    if (level >= LEVEL_MAX) {
-      S.nextLevel = 0;
-      S.nextThreshold = 0;
-      S.progress = 1;
-    } else {
-      S.nextLevel = level + 1;
-      S.nextThreshold = lvlHold(level + 1);
-      var span = S.nextThreshold - lvlHold(level);
-      S.progress = span > 0 ? (S.balance - lvlHold(level)) / span : 1;
-      S.progress = Math.max(0, Math.min(1, S.progress));
-    }
-  }
+
   function fmtBoost(n) { return "×" + n.toLocaleString(loc(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function fmtRate(n) { return n.toLocaleString(loc(), { minimumFractionDigits: 2, maximumFractionDigits: 3 }) + t("per_hour"); }
   function renderLevels() {
     el("myLevel").textContent = "Level " + S.level + "/10";
+    el("myWalletLode").textContent = fmt4(S.walletLode) + " Lode";
     el("myRate").textContent = fmtRate(S.rate);
     el("myBoost").textContent = fmtBoost(S.boost);
     el("myDaily").textContent = fmtInt(S.daily) + t("per_day");
@@ -1180,7 +1159,6 @@
       S.totalClaimed += S.claimable;
       S.claimable = 0;
       S.accHours = 0;
-      recalcLevel();
       render();
       toast(t("toast_claimed"));
     }
