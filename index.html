@@ -1009,9 +1009,15 @@
     catch (e) { toast(t("toast_send_fail")); }
   }
   function initTonConnect() {
-    if (typeof TonConnectUI === "undefined") return; // CDN gagal — tombol tetap ada, beri toast saat diklik
+    // Bundle @tonconnect/ui v2 (UMD) mengekspos global TON_CONNECT_UI
+    // (kelasnya di TON_CONNECT_UI.TonConnectUI), BUKAN TonConnectUI
+    // telanjang — dukung keduanya supaya tidak gagal diam-diam.
+    var TCUI = (typeof TonConnectUI !== "undefined") ? TonConnectUI
+      : (window.TON_CONNECT_UI && window.TON_CONNECT_UI.TonConnectUI)
+        ? window.TON_CONNECT_UI.TonConnectUI : null;
+    if (!TCUI) return; // library gagal dimuat — tombol beri toast saat diklik
     try {
-      tonConnectUI = new TonConnectUI({
+      tonConnectUI = new TCUI({
         manifestUrl: "https://yasmeera.github.io/lode-miner-app/tonconnect-manifest.json"
       });
       var cur = null;
