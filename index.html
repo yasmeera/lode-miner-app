@@ -1086,6 +1086,35 @@
   function lvlDaily(l) { return lvlRow(l).daily; }
   function lvlRate(l) { return Math.round(lvlDaily(l) / 24 * 1000) / 1000; }
   function lvlBoost(l) { return Math.round(lvlRate(l) / 15 * 100) / 100; }
+  // Level dari saldo yang DITAHAN (sama seperti server mining.level_for).
+  // Dipanggil setiap saldo berubah supaya level/rate/boost/progress
+  // langsung naik di tempat — sebelumnya level hanya dari URL state
+  // dan tidak pernah dihitung ulang sesudah klaim (28 Nov 2026).
+  function levelForBalance(held) {
+    var level = 1;
+    for (var i = 0; i < LEVELS.length; i++) {
+      if (held >= LEVELS[i].hold) level = i + 1; else break;
+    }
+    return level;
+  }
+  function recalcLevel() {
+    var level = levelForBalance(S.balance);
+    S.level = level;
+    S.rate = lvlRate(level);
+    S.daily = lvlDaily(level);
+    S.boost = lvlBoost(level);
+    if (level >= LEVEL_MAX) {
+      S.nextLevel = 0;
+      S.nextThreshold = 0;
+      S.progress = 1;
+    } else {
+      S.nextLevel = level + 1;
+      S.nextThreshold = lvlHold(level + 1);
+      var span = S.nextThreshold - lvlHold(level);
+      S.progress = span > 0 ? (S.balance - lvlHold(level)) / span : 1;
+      S.progress = Math.max(0, Math.min(1, S.progress));
+    }
+  }
   function fmtBoost(n) { return "×" + n.toLocaleString(loc(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function fmtRate(n) { return n.toLocaleString(loc(), { minimumFractionDigits: 2, maximumFractionDigits: 3 }) + t("per_hour"); }
   function renderLevels() {
@@ -1151,6 +1180,7 @@
       S.totalClaimed += S.claimable;
       S.claimable = 0;
       S.accHours = 0;
+      recalcLevel();
       render();
       toast(t("toast_claimed"));
     }
